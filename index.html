@@ -1,0 +1,102 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clipper AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:white;font-family:Arial,sans-serif;padding:20px}
+header{text-align:center;padding:20px}
+header h1{color:#55d6be;margin-bottom:5px}
+.card{background:#1c293b;padding:18px;border-radius:15px;margin:15px 0}
+button,.upload{background:#16a68a;color:white;border:0;padding:13px;border-radius:9px;font-weight:bold;width:100%;margin-top:10px;display:block;text-align:center}
+input,textarea{width:100%;padding:12px;border-radius:8px;border:1px solid #526078;background:#101827;color:white;margin-top:8px}
+video{width:100%;max-height:360px;background:#000;border-radius:10px;margin-top:12px}
+.small{color:#b6c3d5;font-size:13px;line-height:1.5}
+#hookResult{font-size:18px;font-weight:bold;color:#55d6be}
+</style>
+</head>
+<body>
+<header>
+<h1>✂ CLIPPER AI</h1>
+<p class="small">Studio kliping video untuk TikTok</p>
+</header>
+
+<div class="card">
+<h3>1. Pilih video</h3>
+<input type="file" id="videoFile" accept="video/*">
+<video id="preview" controls playsinline></video>
+<p class="small" id="fileInfo">Belum ada video dipilih.</p>
+</div>
+
+<div class="card">
+<h3>2. Buat hook video</h3>
+<p class="small">Masukkan topik atau isi pembicaraan video.</p>
+<textarea id="topic" rows="3" placeholder="Contoh: Tips sukses memulai usaha..."></textarea>
+<button onclick="makeHook()">Buat hook otomatis</button>
+<p id="hookResult"></p>
+<button onclick="copyHook()">Salin teks hook</button>
+</div>
+
+<div class="card">
+<h3>3. Pengaturan klip</h3>
+<label>Waktu mulai (detik)</label>
+<input type="number" id="start" value="0" min="0">
+<label>Durasi klip (detik)</label>
+<input type="number" id="duration" value="30" min="1">
+<p class="small">Pengaturan ini disiapkan untuk proses pemotongan video pada tahap berikutnya.</p>
+</div>
+
+<div class="card">
+<h3>4. Caption TikTok</h3>
+<textarea id="caption" rows="3" placeholder="Caption video..."></textarea>
+<button onclick="copyCaption()">Salin caption</button>
+</div>
+
+<div class="card">
+<h3>Status aplikasi</h3>
+<p class="small" id="status">Aplikasi siap menerima video.</p>
+<p class="small">Versi awal: pemilihan video dan pembuatan hook berbasis topik. Pemrosesan AI, pemotongan, dan ekspor MP4 memerlukan tahap backend berikutnya.</p>
+</div>
+
+<script>
+const fileInput=document.getElementById('videoFile');
+const preview=document.getElementById('preview');
+
+fileInput.addEventListener('change',()=>{
+ const file=fileInput.files[0];
+ if(!file)return;
+ preview.src=URL.createObjectURL(file);
+ document.getElementById('fileInfo').textContent=
+ file.name+" • "+(file.size/1024/1024).toFixed(1)+" MB";
+ document.getElementById('status').textContent="Video berhasil dipilih.";
+});
+
+function makeHook(){
+ const topic=document.getElementById('topic').value.trim();
+ if(!topic){alert("Masukkan topik video terlebih dahulu.");return;}
+ const hooks=[
+ "Jangan lewatkan hal penting tentang "+topic+"!",
+ "Ternyata ini yang perlu kamu tahu tentang "+topic+"!",
+ "Simak sampai selesai, ini penting: "+topic+"!",
+ "Banyak orang belum tahu fakta tentang "+topic+"!"
+ ];
+ const result=hooks[Math.floor(Math.random()*hooks.length)];
+ document.getElementById('hookResult').textContent=result;
+ document.getElementById('caption').value=
+ result+"\n\n#TikTok #FYP #ClipperAI";
+}
+function copyHook(){
+ const text=document.getElementById('hookResult').textContent;
+ if(!text){alert("Buat hook terlebih dahulu.");return;}
+ navigator.clipboard.writeText(text).then(()=>alert("Hook berhasil disalin."));
+}
+function copyCaption(){
+ const text=document.getElementById('caption').value;
+ navigator.clipboard.writeText(text).then(()=>alert("Caption berhasil disalin."));
+}
+</script>
+</body>
+</html>
