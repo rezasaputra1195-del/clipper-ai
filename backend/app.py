@@ -53,7 +53,7 @@ def health():
 @app.post("/clips/process")
 async def process_clip(
     video: UploadFile = File(...),
-    start_seconds: float = Form(..., gt=0),
+    start_seconds: float = Form(..., ge=0),
     duration_seconds: float = Form(..., gt=0, le=600),
     aspect_ratio: Literal["9:16", "4:5", "3:4", "1:1"] = Form("9:16"),
 ):
