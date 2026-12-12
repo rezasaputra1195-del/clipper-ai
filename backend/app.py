@@ -15,9 +15,13 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
 app = FastAPI(title="Clipper AI API", version="0.1.0")
+# Set CLIPPER_CORS_ORIGINS to a comma-separated list of trusted website origins in production.
+allowed_origins = [origin.strip() for origin in os.getenv("CLIPPER_CORS_ORIGINS", "*").split(",") if origin.strip()]
+app.add_middleware(CORSMiddleware, allow_origins=allowed_origins, allow_methods=["GET", "POST"], allow_headers=["*"])
 
 BASE_DIR = Path(os.getenv("CLIPPER_WORK_DIR", tempfile.gettempdir())) / "clipper-ai"
 INPUT_DIR = BASE_DIR / "input"
