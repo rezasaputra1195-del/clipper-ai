@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: clipper-ai-api
+    runtime: docker
+    plan: free
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: CLIPPER_MAX_UPLOAD_BYTES
+        value: "524288000"
+      - key: CLIPPER_CORS_ORIGINS
+        value: "*"
