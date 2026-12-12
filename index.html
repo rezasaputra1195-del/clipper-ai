@@ -96,7 +96,9 @@ fileInput.addEventListener('change',()=>{
  document.getElementById('downloadLink').hidden=true;
  if(resultUrl){URL.revokeObjectURL(resultUrl);resultUrl=null;}
 });
-function formatTime(seconds){if(!Number.isFinite(seconds))return '-';const h=Math.floor(seconds/3600),m=Math.floor((seconds%3600)/60),s=Math.floor(seconds%60);return h>0?String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'):String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');}\nfunction validateRange(start,duration){if(sourceDuration===null)return true;return start+duration<=sourceDuration+0.05;}\nfunction apiBase(){return document.getElementById('apiUrl').value.trim().replace(/\/$/,'');}
+function formatTime(seconds){if(!Number.isFinite(seconds))return '-';const h=Math.floor(seconds/3600),m=Math.floor((seconds%3600)/60),s=Math.floor(seconds%60);return h>0?String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'):String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+function validateRange(start,duration){if(sourceDuration===null)return true;return start+duration<=sourceDuration+0.05;
+function apiBase(){return document.getElementById('apiUrl').value.trim().replace(/\/$/,'');}
 async function checkServer(){
  const base=apiBase(), status=document.getElementById('serverStatus');
  if(!base){status.textContent='Masukkan alamat API setelah backend dipasang.';return;}
@@ -110,7 +112,8 @@ async function processClip(){
  const start=Number(document.getElementById('start').value), duration=Number(document.getElementById('duration').value);
  if(!file){alert('Pilih video terlebih dahulu.');return;}
  if(!base){status.textContent='Server belum dipasang. Fitur ekspor belum dapat dijalankan.';return;}
- if(!Number.isFinite(start)||start<0||!Number.isFinite(duration)||duration<=0||duration>600){alert('Periksa waktu mulai dan durasi. Durasi maksimal 600 detik per klip.');return;}\n if(!validateRange(start,duration)){alert('Rentang klip melewati durasi video ('+formatTime(sourceDuration)+').');return;}
+ if(!Number.isFinite(start)||start<0||!Number.isFinite(duration)||duration<=0||duration>600){alert('Periksa waktu mulai dan durasi. Durasi maksimal 600 detik per klip.');return;}
+ if(!validateRange(start,duration)){alert('Rentang klip melewati durasi video ('+formatTime(sourceDuration)+').');return;}
  const data=new FormData();data.append('video',file);data.append('start_seconds',String(start));data.append('duration_seconds',String(duration));data.append('aspect_ratio',document.getElementById('ratio').value);
  btn.disabled=true;status.textContent='Sedang mengunggah dan merender video. Jangan tutup halaman...';
  try{
@@ -147,7 +150,8 @@ async function processBatch(){
  if(rows.length<1||rows.length>20){alert('Tambahkan 1 sampai 20 klip.');return;}
  const segments=rows.map(row=>({start_seconds:Number(row.querySelector('.seg-start').value),duration_seconds:Number(row.querySelector('.seg-duration').value)}));
  if(segments.some(s=>!Number.isFinite(s.start_seconds)||s.start_seconds<0||!Number.isFinite(s.duration_seconds)||s.duration_seconds<=0||s.duration_seconds>600)){alert('Periksa waktu mulai dan durasi setiap klip.');return;}
- if(segments.reduce((sum,s)=>sum+s.duration_seconds,0)>1800){alert('Total durasi hasil maksimal 30 menit.');return;}\n if(sourceDuration!==null&&segments.some(s=>!validateRange(s.start_seconds,s.duration_seconds))){alert('Ada klip yang melewati durasi video ('+formatTime(sourceDuration)+'). Periksa waktu mulai dan durasinya.');return;}
+ if(segments.reduce((sum,s)=>sum+s.duration_seconds,0)>1800){alert('Total durasi hasil maksimal 30 menit.');return;}
+ if(sourceDuration!==null&&segments.some(s=>!validateRange(s.start_seconds,s.duration_seconds))){alert('Ada klip yang melewati durasi video ('+formatTime(sourceDuration)+'). Periksa waktu mulai dan durasinya.');return;}
  const data=new FormData();data.append('video',file);data.append('segments_json',JSON.stringify(segments));data.append('aspect_ratio',document.getElementById('ratio').value);
  btn.disabled=true;status.textContent='Mengunggah video dan membuat '+segments.length+' klip. Proses dapat memerlukan waktu...';
  try{
