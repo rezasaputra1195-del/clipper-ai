@@ -7,6 +7,7 @@ separate integration and is not claimed to be implemented here.
 from __future__ import annotations
 
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -23,7 +24,14 @@ from starlette.background import BackgroundTask
 
 app = FastAPI(title="Clipper AI API", version="0.1.0")
 # Set CLIPPER_CORS_ORIGINS to a comma-separated list of trusted website origins in production.
-allowed_origins = [origin.strip() for origin in os.getenv("CLIPPER_CORS_ORIGINS", "*").split(",") if origin.strip()]
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "CLIPPER_CORS_ORIGINS",
+        "https://rezasaputra1195-del.github.io,http://localhost:8000,http://127.0.0.1:8000",
+    ).split(",")
+    if origin.strip()
+]
 app.add_middleware(CORSMiddleware, allow_origins=allowed_origins, allow_methods=["GET", "POST"], allow_headers=["*"])
 
 BASE_DIR = Path(os.getenv("CLIPPER_WORK_DIR", tempfile.gettempdir())) / "clipper-ai"
@@ -67,6 +75,9 @@ async def process_clip(
     """Upload one source video and return one rendered MP4 clip."""
     ffmpeg = require_binary("ffmpeg")
     ffprobe = require_binary("ffprobe")
+
+    if not math.isfinite(start_seconds) or not math.isfinite(duration_seconds):
+        raise HTTPException(status_code=422, detail="Waktu mulai dan durasi harus berupa angka yang valid.")
 
     suffix = Path(video.filename or "source.mp4").suffix.lower()
     if suffix not in {".mp4", ".mov", ".m4v", ".webm", ".mkv"}:
@@ -171,6 +182,8 @@ async def process_batch(
             duration = float(item["duration_seconds"])
         except (KeyError, TypeError, ValueError):
             raise HTTPException(status_code=422, detail="Setiap klip perlu waktu mulai dan durasi.")
+        if not math.isfinite(start) or not math.isfinite(duration):
+            raise HTTPException(status_code=422, detail="Waktu dan durasi setiap klip harus berupa angka yang valid.")
         if start < 0 or duration <= 0 or duration > 600:
             raise HTTPException(status_code=422, detail="Durasi tiap klip harus di atas 0 dan maksimal 600 detik.")
         total_duration += duration
