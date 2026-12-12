@@ -6,6 +6,7 @@ Backend FastAPI untuk pemotongan video MP4 menggunakan FFmpeg. Fitur ini memerlu
 
 - Pemeriksaan kesiapan layanan: `GET /health`.
 - Saran rentang klip dari subtitle SRT melalui `POST /clips/suggest`, memakai heuristik transparan yang menilai kata kunci, batas kalimat, kesinambungan dialog, pola tanya-jawab, peralihan topik, cerita pribadi, dan ungkapan emosi.
+- Pembuatan saran hook, caption, dan hashtag untuk setiap rentang klip langsung dari teks subtitle yang masuk ke endpoint saran; hasil ditampilkan di frontend dan dapat disalin.
 - Endpoint opsional `POST /clips/transcribe` untuk membuat file SRT bahasa Indonesia dari suara video memakai Faster-Whisper (model Whisper tiny, CPU/int8).
 - Pemotongan satu klip MP4: `POST /clips/process`.
 - Pemotongan beberapa klip MP4 dari rentang waktu pilihan pengguna: `POST /clips/batch`.
@@ -52,9 +53,9 @@ Transkripsi video dibatasi maksimal 2 jam dan ukuran unggahan mengikuti `CLIPPER
 
 ## Saran momen dari subtitle (eksperimental)
 
-Kirim `subtitles` (SRT UTF-8), `video_duration`, `clip_duration`, dan `max_clips` ke `POST /clips/suggest`. Backend menilai jendela dialog dengan beberapa sinyal: kata kunci/angka/tanda baca, kalimat yang selesai, dialog yang berkesinambungan, pola tanya-jawab, peralihan atau penjelasan topik, cerita pribadi, dan ungkapan emosi. Setiap saran menyertakan `score`, `reasons`, serta cuplikan teks agar pengguna bisa memahami alasan pemilihannya. Awal klip disejajarkan ke batas subtitle untuk mengurangi pemotongan di tengah kalimat.
+Kirim `subtitles` (SRT UTF-8), `video_duration`, `clip_duration`, dan `max_clips` ke `POST /clips/suggest`. Backend menilai jendela dialog dengan beberapa sinyal: kata kunci/angka/tanda baca, kalimat yang selesai, dialog yang berkesinambungan, pola tanya-jawab, peralihan atau penjelasan topik, cerita pribadi, dan ungkapan emosi. Setiap saran menyertakan `score`, `reasons`, cuplikan teks, dan objek `content` berisi `hook`, `caption`, `hashtags`, serta catatan pemeriksaan. Hook dipilih dari kalimat dalam transkrip klip; caption mengambil kalimat dari bagian yang sama; hashtag berasal dari kata bermakna yang ditemukan pada transkrip. Awal klip disejajarkan ke batas subtitle untuk mengurangi pemotongan di tengah kalimat. Frontend menampilkan hasil per klip dan menyediakan tombol salin.
 
-Penting: ini masih **heuristik berbasis teks subtitle, bukan AI semantik**. Sistem belum memahami makna percakapan secara mendalam, intonasi suara, ekspresi wajah, atau kualitas visual. Hasil harus ditinjau dan waktu klip bisa disesuaikan manual.
+Penting: ini masih **heuristik berbasis teks subtitle, bukan AI semantik**. Hook/caption/hashtag adalah saran berbasis kata-kata yang benar-benar muncul di transkrip, bukan ringkasan yang memahami makna secara mendalam. Sistem belum memahami intonasi suara, ekspresi wajah, atau kualitas visual. Periksa ejaan, nama, konteks, dan waktu klip sebelum dipublikasikan.
 
 ## Belum tersedia
 
