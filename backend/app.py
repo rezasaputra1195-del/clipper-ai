@@ -138,7 +138,7 @@ def score_context_window(cues: list[tuple[float, float, str]]) -> tuple[float, l
         score += 2.2
         reasons.append("pola tanya-jawab")
 
-    if any(re.search(r"(?<!\\w)" + re.escape(term) + r"(?!\\w)", normalized)
+    if any(re.search(r"(?<!\w)" + re.escape(term) + r"(?!\w)", normalized)
            for term in CONTEXT_OPENERS):
         score += 1.2
         reasons.append("peralihan atau penjelasan topik")
