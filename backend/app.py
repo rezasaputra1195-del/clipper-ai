@@ -128,8 +128,8 @@ CAPTION_STOPWORDS = {
 
 def build_content_pack(transcript: str) -> dict:
     """Create copy suggestions strictly from words present in the selected transcript."""
-    clean = re.sub(r"\\s+", " ", transcript).strip()
-    sentences = [part.strip(" \\t-") for part in re.split(r"(?<=[.!?…])\\s+", clean) if part.strip()]
+    clean = re.sub(r"\s+", " ", transcript).strip()
+    sentences = [part.strip(" \t-") for part in re.split(r"(?<=[.!?…])\s+", clean) if part.strip()]
     if sentences:
         hook_source = max(sentences, key=lambda part: (("?" in part) * 2 + ("!" in part), min(len(part.split()), 18)))
     else:
@@ -142,7 +142,7 @@ def build_content_pack(transcript: str) -> dict:
 
     caption_source = " ".join(sentences[:3]) if sentences else clean
     caption = caption_source[:480].rsplit(" ", 1)[0].rstrip(" ,;:-") + ("…" if len(caption_source) > 480 else "")
-    words = re.findall(r"[^\\W\\d_][^\\W_]{3,}", clean.lower(), flags=re.UNICODE)
+    words = re.findall(r"[^\W\d_][^\W_]{3,}", clean.lower(), flags=re.UNICODE)
     counts = {}
     for word in words:
         if word not in CAPTION_STOPWORDS:
