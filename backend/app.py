@@ -13,6 +13,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import threading
 import uuid
 import zipfile
 from pathlib import Path
@@ -39,6 +40,9 @@ BASE_DIR = Path(os.getenv("CLIPPER_WORK_DIR", tempfile.gettempdir())) / "clipper
 INPUT_DIR = BASE_DIR / "input"
 OUTPUT_DIR = BASE_DIR / "output"
 MAX_UPLOAD_BYTES = int(os.getenv("CLIPPER_MAX_UPLOAD_BYTES", str(2 * 1024**3)))
+TRANSCRIPTION_MODEL = None
+TRANSCRIPTION_MODEL_LOCK = threading.Lock()
+
 ALLOWED_RATIOS = {
     "9:16": (1080, 1920),
     "4:5": (1080, 1350),
@@ -161,6 +165,103 @@ def health():
         "ai_highlight_detection": "not_implemented_yet",
     }
 
+
+
+def format_srt_time(seconds: float) -> str:
+    milliseconds = max(0, round(seconds * 1000))
+    hours, remainder = divmod(milliseconds, 3_600_000)
+    minutes, remainder = divmod(remainder, 60_000)
+    secs, millis = divmod(remainder, 1000)
+    return f"{hours:02d}:{minutes:02d}:{secs:02d},{millis:03d}"
+
+
+@app.post("/clips/transcribe")
+async def transcribe_video(video: UploadFile = File(...)):
+    """Create Indonesian SRT subtitles using the optional open-source faster-whisper CPU model."""
+    global TRANSCRIPTION_MODEL
+    if Path(video.filename or "").suffix.lower() not in {".mp4", ".mov", ".m4v", ".webm", ".mkv"}:
+        await video.close()
+        raise HTTPException(status_code=415, detail="Format video belum didukung.")
+    try:
+        from faster_whisper import WhisperModel
+    except ImportError:
+        await video.close()
+        raise HTTPException(
+            status_code=503,
+            detail="Modul transkripsi belum dipasang di server. Instal backend/requirements-transcription.txt terlebih dahulu.",
+        )
+
+    INPUT_DIR.mkdir(parents=True, exist_ok=True)
+    job_dir = Path(tempfile.mkdtemp(prefix="transcribe-", dir=str(INPUT_DIR)))
+    source_path = job_dir / (f"source{Path(video.filename or 'video.mp4').suffix.lower()}")
+    audio_path = job_dir / "audio.wav"
+    try:
+        size = 0
+        with source_path.open("wb") as destination:
+            while chunk := await video.read(1024 * 1024):
+                size += len(chunk)
+                if size > MAX_UPLOAD_BYTES:
+                    raise HTTPException(status_code=413, detail="Ukuran video melebihi batas server.")
+                destination.write(chunk)
+
+        ffmpeg = require_binary("ffmpeg")
+        ffprobe = require_binary("ffprobe")
+        probe = subprocess.run(
+            [ffprobe, "-v", "error", "-show_entries", "format=duration",
+             "-of", "default=noprint_wrappers=1:nokey=1", str(source_path)],
+            capture_output=True, text=True, timeout=120, check=False,
+        )
+        try:
+            video_duration = float(probe.stdout.strip())
+        except ValueError:
+            raise HTTPException(status_code=422, detail="Durasi video tidak terbaca atau file rusak.")
+        if probe.returncode != 0 or not math.isfinite(video_duration) or video_duration <= 0:
+            raise HTTPException(status_code=422, detail="File video tidak dapat dibaca.")
+        if video_duration > 2 * 3600:
+            raise HTTPException(status_code=413, detail="Transkripsi otomatis dibatasi maksimal 2 jam per video.")
+
+        audio = subprocess.run(
+            [ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", str(source_path),
+             "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", str(audio_path)],
+            capture_output=True, text=True, timeout=3600, check=False,
+        )
+        if audio.returncode != 0 or not audio_path.exists():
+            raise HTTPException(status_code=422, detail="Audio video tidak dapat diekstrak.")
+
+        if TRANSCRIPTION_MODEL is None:
+            with TRANSCRIPTION_MODEL_LOCK:
+                if TRANSCRIPTION_MODEL is None:
+                    model_name = os.getenv("CLIPPER_WHISPER_MODEL", "tiny")
+                    try:
+                        TRANSCRIPTION_MODEL = WhisperModel(model_name, device="cpu", compute_type="int8")
+                    except Exception as exc:
+                        raise HTTPException(status_code=503, detail=f"Model transkripsi gagal dimuat: {str(exc)[:180]}")
+
+        try:
+            segments, info = TRANSCRIPTION_MODEL.transcribe(
+                str(audio_path), language="id", beam_size=5, vad_filter=True
+            )
+            output = []
+            for segment in segments:
+                text = segment.text.strip()
+                if text and segment.end > segment.start:
+                    output.append(f"{len(output) + 1}\n{format_srt_time(segment.start)} --> {format_srt_time(segment.end)}\n{text}\n")
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"Transkripsi gagal: {str(exc)[:180]}")
+
+        if not output:
+            raise HTTPException(status_code=422, detail="Ucapan tidak terdeteksi. Pastikan audio terdengar jelas.")
+        return {
+            "srt": "\n".join(output),
+            "segments": len(output),
+            "duration_seconds": round(video_duration, 2),
+            "language": getattr(info, "language", "id"),
+            "model": os.getenv("CLIPPER_WHISPER_MODEL", "tiny"),
+            "note": "Transkripsi memakai model open-source Whisper tiny di CPU. Hasil bahasa Indonesia perlu diperiksa ulang; waktu proses bergantung pada kemampuan server.",
+        }
+    finally:
+        await video.close()
+        shutil.rmtree(job_dir, ignore_errors=True)
 
 @app.post("/clips/process")
 async def process_clip(
