@@ -97,8 +97,6 @@ def score_transcript(text: str) -> float:
         score += 1.0
     return score
 
-@app.get("/health")
-
 @app.post("/clips/suggest")
 async def suggest_clips(
     subtitles: UploadFile = File(...),
@@ -152,6 +150,7 @@ async def suggest_clips(
     return {"method": "keyword_heuristic", "is_ai": False, "count": len(selected), "suggestions": selected,
             "note": "Saran memakai pencocokan kata kunci pada subtitle, bukan model AI dan belum memahami konteks atau kualitas visual video."}
 
+@app.get("/health")
 def health():
     return {
         "status": "ok",
