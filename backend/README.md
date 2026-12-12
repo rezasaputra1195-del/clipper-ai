@@ -5,6 +5,7 @@ Backend FastAPI untuk pemotongan video MP4 menggunakan FFmpeg. Fitur ini memerlu
 ## Fitur yang sudah tersedia di kode
 
 - Pemeriksaan kesiapan layanan: `GET /health`.
+- Saran rentang klip dari subtitle SRT melalui `POST /clips/suggest`, memakai pencocokan kata kunci sederhana tanpa layanan AI eksternal.
 - Pemotongan satu klip MP4: `POST /clips/process`.
 - Pemotongan beberapa klip MP4 dari rentang waktu pilihan pengguna: `POST /clips/batch`.
 - Rasio keluaran 9:16, 4:5, 3:4, dan 1:1.
@@ -42,9 +43,13 @@ Kirim multipart form ke `/clips/batch`:
 
 Batas batch saat ini: 1–20 klip, maksimal 600 detik per klip, dan total durasi hasil maksimal 1.800 detik (30 menit) per permintaan. Rentang waktu harus berada di dalam durasi video sumber. File subtitle opsional harus berformat SRT UTF-8 dan maksimal 10 MB; subtitle menjadi trek yang dapat diaktifkan pada pemutar yang mendukung, bukan teks yang dibakar permanen ke gambar.
 
+## Saran momen dari subtitle (eksperimental)
+
+Kirim `subtitles` (SRT UTF-8), `video_duration`, `clip_duration`, dan `max_clips` ke `POST /clips/suggest`. Backend memberi saran rentang berdasarkan kata kunci, angka, dan tanda baca. Ini heuristik sederhana, **bukan AI**, tidak memahami konteks secara mendalam, dan hasil harus diperiksa manual.
+
 ## Belum tersedia
 
-- Deteksi momen menarik otomatis dengan AI.
+- Deteksi momen menarik dengan model AI yang memahami konteks audio/video.
 - Transkripsi dan pembuatan subtitle otomatis dari ucapan video. Subtitle SRT harus disediakan pengguna saat ini.
 - Pengambilan video langsung dari tautan YouTube/TikTok/Instagram/Facebook/X.
 - Antrean pekerjaan dan pemrosesan latar belakang untuk video panjang.
