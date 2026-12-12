@@ -96,8 +96,15 @@ fileInput.addEventListener('change',()=>{
  document.getElementById('downloadLink').hidden=true;
  if(resultUrl){URL.revokeObjectURL(resultUrl);resultUrl=null;}
 });
-function formatTime(seconds){if(!Number.isFinite(seconds))return '-';const h=Math.floor(seconds/3600),m=Math.floor((seconds%3600)/60),s=Math.floor(seconds%60);return h>0?String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'):String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
-function validateRange(start,duration){if(sourceDuration===null)return true;return start+duration<=sourceDuration+0.05;
+function formatTime(seconds){
+ if(!Number.isFinite(seconds))return '-';
+ const h=Math.floor(seconds/3600),m=Math.floor((seconds%3600)/60),s=Math.floor(seconds%60);
+ return h>0?String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'):String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+}
+function validateRange(start,duration){
+ if(sourceDuration===null)return true;
+ return start+duration<=sourceDuration+0.05;
+}
 function apiBase(){return document.getElementById('apiUrl').value.trim().replace(/\/$/,'');}
 async function checkServer(){
  const base=apiBase(), status=document.getElementById('serverStatus');
