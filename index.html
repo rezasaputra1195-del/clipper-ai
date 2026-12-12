@@ -56,6 +56,8 @@ a{color:#55d6be}
 <p class="small" id="autoSplitStatus">Pilih video agar durasinya terbaca, lalu tentukan pembagian klip.</p>
 <label class="field" for="subtitleFile">Subtitle video (opsional, file .SRT)</label>
 <input type="file" id="subtitleFile" accept=".srt,application/x-subrip">
+<button type="button" id="suggestBtn" onclick="suggestFromSubtitles()">Cari momen menarik dari subtitle</button>
+<p class="small" id="suggestStatus">Unggah SRT untuk mendapatkan saran rentang klip berdasarkan kata kunci.</p>
 <p class="small">Jika sudah punya subtitle SRT yang waktunya mengikuti video asli, unggah di sini. Subtitle akan dimasukkan sebagai trek subtitle yang bisa diaktifkan di pemutar MP4, bukan ditempel permanen ke gambar.</p>
 <div id="segments"></div>
 <button type="button" onclick="addSegment()">+ Tambah klip</button>
@@ -217,6 +219,28 @@ async function processBatch(){
   batchUrl=URL.createObjectURL(blob);
   const link=document.getElementById('batchDownload');link.href=batchUrl;link.download='clipper-ai-semua-klip.zip';link.hidden=false;
   status.textContent='Selesai! '+segments.length+' klip sudah dikemas dalam ZIP. Tekan tautan unduh.';
+ }catch(e){status.textContent='Belum berhasil: '+e.message;}
+ finally{btn.disabled=false;}
+}
+
+
+async function suggestFromSubtitles(){
+ const file=document.getElementById('subtitleFile').files[0],base=apiBase(),status=document.getElementById('suggestStatus'),btn=document.getElementById('suggestBtn');
+ const duration=Number(document.getElementById('autoDuration').value),count=Number(document.getElementById('autoCount').value);
+ if(!file){status.textContent='Pilih file subtitle SRT terlebih dahulu.';return;}
+ if(!base){status.textContent='Server belum dipasang. Saran klip memerlukan backend aktif.';return;}
+ if(sourceDuration===null||!Number.isFinite(sourceDuration)){status.textContent='Pilih video terlebih dahulu agar durasinya terbaca.';return;}
+ if(!Number.isFinite(duration)||duration<=0||duration>600||!Number.isInteger(count)||count<1||count>20){status.textContent='Periksa jumlah klip dan durasi klip.';return;}
+ const data=new FormData();data.append('subtitles',file);data.append('video_duration',String(sourceDuration));data.append('clip_duration',String(duration));data.append('max_clips',String(count));
+ btn.disabled=true;status.textContent='Menganalisis teks subtitle untuk mencari bagian yang berpotensi menarik...';
+ try{
+  const response=await fetch(base+'/clips/suggest',{method:'POST',body:data});
+  if(!response.ok){let message='Tidak dapat menganalisis subtitle.';try{const body=await response.json();message=body.detail||message;}catch(_){}throw new Error(message);}
+  const result=await response.json();
+  document.getElementById('segments').innerHTML='';segmentCount=0;
+  result.suggestions.forEach(item=>addSegment(item.start_seconds,item.duration_seconds));
+  if(result.count===0){status.textContent='Belum ditemukan bagian dengan kata kunci yang cocok. Kamu bisa menambahkan klip secara manual.';}
+  else{status.textContent=result.count+' saran rentang klip dibuat. Ini pencarian berbasis kata kunci, bukan AI; periksa cuplikan dan ubah waktunya sebelum ekspor.';}
  }catch(e){status.textContent='Belum berhasil: '+e.message;}
  finally{btn.disabled=false;}
 }
