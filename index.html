@@ -100,7 +100,10 @@ fileInput.addEventListener('change',()=>{
  preview.onloadedmetadata=()=>{sourceDuration=Number.isFinite(preview.duration)?preview.duration:null;document.getElementById('durationInfo').textContent=sourceDuration===null?'Durasi video tidak dapat dibaca.':'Durasi video: '+formatTime(sourceDuration)+' ('+sourceDuration.toFixed(1)+' detik).';};
  document.getElementById('processStatus').textContent='Video dipilih. Atur waktu dan durasi klip.';
  document.getElementById('downloadLink').hidden=true;
+ document.getElementById('batchDownload').hidden=true;
+ document.getElementById('batchStatus').textContent='Video berubah. Buat ulang klip untuk video yang baru dipilih.';
  if(resultUrl){URL.revokeObjectURL(resultUrl);resultUrl=null;}
+ if(batchUrl){URL.revokeObjectURL(batchUrl);batchUrl=null;}
 });
 function formatTime(seconds){
  if(!Number.isFinite(seconds))return '-';
@@ -136,7 +139,7 @@ async function processClip(){
   resultUrl=URL.createObjectURL(blob);
   const link=document.getElementById('downloadLink');link.href=resultUrl;link.download='clipper-ai-hasil.mp4';link.hidden=false;
   status.textContent='Selesai! MP4 berhasil dibuat. Tekan tautan Unduh hasil MP4.';
-  preview.src=resultUrl;
+  // Keep the original source preview and its duration metadata unchanged.
  }catch(e){status.textContent='Belum berhasil: '+e.message;}
  finally{btn.disabled=false;}
 }
