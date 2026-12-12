@@ -85,8 +85,13 @@ let resultUrl=null, batchUrl=null, previewUrl=null, segmentCount=0, sourceDurati
 addSegment(0,30);
 fileInput.addEventListener('change',()=>{
  const file=fileInput.files[0]; if(!file)return;
- if(previewUrl)URL.revokeObjectURL(previewUrl);\n previewUrl=URL.createObjectURL(file);\n preview.src=previewUrl;\n sourceDuration=null;\n document.getElementById('durationInfo').textContent='Membaca durasi video...';
- document.getElementById('fileInfo').textContent=file.name+' • '+(file.size/1024/1024).toFixed(1)+' MB';\n preview.onloadedmetadata=()=>{sourceDuration=Number.isFinite(preview.duration)?preview.duration:null;document.getElementById('durationInfo').textContent=sourceDuration===null?'Durasi video tidak dapat dibaca.':'Durasi video: '+formatTime(sourceDuration)+' ('+sourceDuration.toFixed(1)+' detik).';};
+ if(previewUrl)URL.revokeObjectURL(previewUrl);
+ previewUrl=URL.createObjectURL(file);
+ preview.src=previewUrl;
+ sourceDuration=null;
+ document.getElementById('durationInfo').textContent='Membaca durasi video...';
+ document.getElementById('fileInfo').textContent=file.name+' • '+(file.size/1024/1024).toFixed(1)+' MB';
+ preview.onloadedmetadata=()=>{sourceDuration=Number.isFinite(preview.duration)?preview.duration:null;document.getElementById('durationInfo').textContent=sourceDuration===null?'Durasi video tidak dapat dibaca.':'Durasi video: '+formatTime(sourceDuration)+' ('+sourceDuration.toFixed(1)+' detik).';};
  document.getElementById('processStatus').textContent='Video dipilih. Atur waktu dan durasi klip.';
  document.getElementById('downloadLink').hidden=true;
  if(resultUrl){URL.revokeObjectURL(resultUrl);resultUrl=null;}
