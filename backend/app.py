@@ -116,6 +116,50 @@ EMOTION_TERMS = (
 )
 
 
+CAPTION_STOPWORDS = {
+    "yang", "dan", "atau", "untuk", "dengan", "dari", "dalam", "pada", "adalah",
+    "itu", "ini", "juga", "karena", "kalau", "kalo", "jadi", "nah", "saya",
+    "aku", "kami", "kita", "kamu", "anda", "dia", "mereka", "ada", "akan",
+    "sudah", "belum", "bisa", "dapat", "lebih", "sangat", "seperti", "agar",
+    "saat", "ketika", "waktu", "yang", "kan", "kok", "sih", "aja", "saja",
+    "nya", "lah", "pun", "dulu", "tadi", "terus", "masih", "memang", "secara",
+}
+
+
+def build_content_pack(transcript: str) -> dict:
+    """Create copy suggestions strictly from words present in the selected transcript."""
+    clean = re.sub(r"\\s+", " ", transcript).strip()
+    sentences = [part.strip(" \\t-") for part in re.split(r"(?<=[.!?…])\\s+", clean) if part.strip()]
+    if sentences:
+        hook_source = max(sentences, key=lambda part: (("?" in part) * 2 + ("!" in part), min(len(part.split()), 18)))
+    else:
+        hook_source = clean
+    hook = hook_source
+    if len(hook) > 110:
+        hook = hook[:107].rsplit(" ", 1)[0].rstrip(" ,;:-") + "…"
+    if len(hook.split()) < 3:
+        hook = clean[:107].rsplit(" ", 1)[0].rstrip(" ,;:-") + ("…" if len(clean) > 110 else "")
+
+    caption_source = " ".join(sentences[:3]) if sentences else clean
+    caption = caption_source[:480].rsplit(" ", 1)[0].rstrip(" ,;:-") + ("…" if len(caption_source) > 480 else "")
+    words = re.findall(r"[^\\W\\d_][^\\W_]{3,}", clean.lower(), flags=re.UNICODE)
+    counts = {}
+    for word in words:
+        if word not in CAPTION_STOPWORDS:
+            counts[word] = counts.get(word, 0) + 1
+    ranked = sorted(counts, key=lambda word: (-counts[word], -len(word), word))
+    hashtags = ["#" + word for word in ranked[:5]]
+    if not hashtags:
+        hashtags = ["#Video"]
+    return {
+        "hook": hook,
+        "caption": caption,
+        "hashtags": hashtags,
+        "source": "transkrip_klip",
+        "note": "Disusun dari teks subtitle klip ini. Periksa ejaan/nama dan sesuaikan dengan konteks sebelum dipublikasikan.",
+    }
+
+
 def score_context_window(cues: list[tuple[float, float, str]]) -> tuple[float, list[str]]:
     """Rank a subtitle window using transparent conversational-structure heuristics."""
     if not cues:
@@ -213,6 +257,7 @@ async def suggest_clips(
                 "score": round(score, 2),
                 "reasons": reasons[:4],
                 "preview": text_window[:220],
+                "content": build_content_pack(text_window),
             })
     candidates.sort(key=lambda item: item["score"], reverse=True)
     selected = []
