@@ -267,8 +267,11 @@ async function suggestFromSubtitles(){
   const result=await response.json();
   document.getElementById('segments').innerHTML='';segmentCount=0;
   result.suggestions.forEach(item=>addSegment(item.start_seconds,item.duration_seconds));
-  if(result.count===0){status.textContent='Belum ditemukan bagian dengan kata kunci yang cocok. Kamu bisa menambahkan klip secara manual.';}
-  else{status.textContent=result.count+' saran rentang klip dibuat. Ini pencarian berbasis kata kunci, bukan AI; periksa cuplikan dan ubah waktunya sebelum ekspor.';}
+  if(result.count===0){status.textContent='Belum ada bagian yang cukup kuat menurut pola dialog subtitle. Kamu bisa menambahkan klip secara manual.';}
+  else{
+   const reasons=[...new Set(result.suggestions.flatMap(item=>item.reasons||[]))].slice(0,4);
+   status.textContent=result.count+' saran klip dibuat. Pola yang ditemukan: '+(reasons.join(', ')||'kata kunci dan struktur kalimat')+'. Ini analisis heuristik subtitle, bukan AI; periksa isi dan waktunya sebelum ekspor.';
+  }
  }catch(e){status.textContent='Belum berhasil: '+e.message;}
  finally{btn.disabled=false;}
 }
