@@ -5,7 +5,7 @@ Backend FastAPI untuk pemotongan video MP4 menggunakan FFmpeg. Fitur ini memerlu
 ## Fitur yang sudah tersedia di kode
 
 - Pemeriksaan kesiapan layanan: `GET /health`.
-- Saran rentang klip dari subtitle SRT melalui `POST /clips/suggest`, memakai pencocokan kata kunci sederhana tanpa layanan AI eksternal.
+- Saran rentang klip dari subtitle SRT melalui `POST /clips/suggest`, memakai heuristik transparan yang menilai kata kunci, batas kalimat, kesinambungan dialog, pola tanya-jawab, peralihan topik, cerita pribadi, dan ungkapan emosi.
 - Endpoint opsional `POST /clips/transcribe` untuk membuat file SRT bahasa Indonesia dari suara video memakai Faster-Whisper (model Whisper tiny, CPU/int8).
 - Pemotongan satu klip MP4: `POST /clips/process`.
 - Pemotongan beberapa klip MP4 dari rentang waktu pilihan pengguna: `POST /clips/batch`.
@@ -52,7 +52,9 @@ Transkripsi video dibatasi maksimal 2 jam dan ukuran unggahan mengikuti `CLIPPER
 
 ## Saran momen dari subtitle (eksperimental)
 
-Kirim `subtitles` (SRT UTF-8), `video_duration`, `clip_duration`, dan `max_clips` ke `POST /clips/suggest`. Backend memberi saran rentang berdasarkan kata kunci, angka, dan tanda baca. Ini heuristik sederhana, **bukan AI**, tidak memahami konteks secara mendalam, dan hasil harus diperiksa manual.
+Kirim `subtitles` (SRT UTF-8), `video_duration`, `clip_duration`, dan `max_clips` ke `POST /clips/suggest`. Backend menilai jendela dialog dengan beberapa sinyal: kata kunci/angka/tanda baca, kalimat yang selesai, dialog yang berkesinambungan, pola tanya-jawab, peralihan atau penjelasan topik, cerita pribadi, dan ungkapan emosi. Setiap saran menyertakan `score`, `reasons`, serta cuplikan teks agar pengguna bisa memahami alasan pemilihannya. Awal klip disejajarkan ke batas subtitle untuk mengurangi pemotongan di tengah kalimat.
+
+Penting: ini masih **heuristik berbasis teks subtitle, bukan AI semantik**. Sistem belum memahami makna percakapan secara mendalam, intonasi suara, ekspresi wajah, atau kualitas visual. Hasil harus ditinjau dan waktu klip bisa disesuaikan manual.
 
 ## Belum tersedia
 
