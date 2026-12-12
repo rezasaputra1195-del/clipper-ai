@@ -128,7 +128,11 @@ async def process_clip(
             # Remove the rendered file after the response has finished sending it.
             background=BackgroundTask(output_path.unlink, missing_ok=True),
         )
+    except Exception:
+        # Remove incomplete output if processing fails before FileResponse is returned.
+        output_path.unlink(missing_ok=True)
+        raise
     finally:
         await video.close()
-        # Keep rendered output for download; remove temporary source.
+        # Always remove the uploaded source after processing.
         source_path.unlink(missing_ok=True)
