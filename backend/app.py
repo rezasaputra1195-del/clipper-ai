@@ -141,7 +141,10 @@ def build_content_pack(transcript: str) -> dict:
         hook = clean[:107].rsplit(" ", 1)[0].rstrip(" ,;:-") + ("…" if len(clean) > 110 else "")
 
     caption_source = " ".join(sentences[:3]) if sentences else clean
-    caption = caption_source[:480].rsplit(" ", 1)[0].rstrip(" ,;:-") + ("…" if len(caption_source) > 480 else "")
+    if len(caption_source) > 480:
+        caption = caption_source[:480].rsplit(" ", 1)[0].rstrip(" ,;:-") + "…"
+    else:
+        caption = caption_source
     words = re.findall(r"[^\W\d_][^\W_]{3,}", clean.lower(), flags=re.UNICODE)
     counts = {}
     for word in words:
