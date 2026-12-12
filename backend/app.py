@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import os
 import shutil
 import subprocess
@@ -53,7 +54,104 @@ def require_binary(name: str) -> str:
     return binary
 
 
+
+SRT_TIMESTAMP = re.compile(r"(\d{2}):(\d{2}):(\d{2})[,.](\d{3})\s*-->\s*(\d{2}):(\d{2}):(\d{2})[,.](\d{3})")
+ENGAGEMENT_TERMS = (
+    "ternyata", "rahasia", "jangan", "penting", "kenapa", "bagaimana", "tips", "cara",
+    "salah", "benar", "fakta", "percaya", "akhirnya", "bukti", "masalah", "solusi",
+    "gratis", "terbaik", "pertama", "nomor", "persen", "rugi", "untung", "uang",
+    "berhasil", "gagal", "stop", "ingat", "hati-hati", "wajib", "harus", "kesalahan",
+    "pelajaran", "mengejutkan", "awas", "berbahaya", "mudah", "susah", "why", "how",
+    "secret", "important", "mistake", "never", "best", "truth", "proof",
+)
+
+
+def parse_srt_cues(source: str) -> list[tuple[float, float, str]]:
+    cues = []
+    for block in re.split(r"\n\s*\n", source.replace("\r\n", "\n").replace("\r", "\n")):
+        lines = block.strip().splitlines()
+        time_line = next((line for line in lines if "-->" in line), None)
+        if not time_line:
+            continue
+        match = SRT_TIMESTAMP.search(time_line)
+        if not match:
+            continue
+        values = [int(value) for value in match.groups()]
+        start = values[0] * 3600 + values[1] * 60 + values[2] + values[3] / 1000
+        end = values[4] * 3600 + values[5] * 60 + values[6] + values[7] / 1000
+        text = " ".join(re.sub(r"<[^>]+>", " ", line) for line in lines[lines.index(time_line) + 1:]).strip()
+        text = re.sub(r"\s+", " ", text)
+        if end > start and text:
+            cues.append((start, end, text))
+    return cues
+
+
+def score_transcript(text: str) -> float:
+    normalized = text.lower()
+    score = sum(2.5 for term in ENGAGEMENT_TERMS if re.search(r"(?<!\w)" + re.escape(term) + r"(?!\w)", normalized))
+    score += min(len(re.findall(r"\d+", normalized)), 3) * 0.8
+    score += min(text.count("?"), 2) * 1.2
+    score += min(text.count("!"), 2) * 0.6
+    words = len(normalized.split())
+    if 8 <= words <= 65:
+        score += 1.0
+    return score
+
 @app.get("/health")
+
+@app.post("/clips/suggest")
+async def suggest_clips(
+    subtitles: UploadFile = File(...),
+    video_duration: float = Form(..., gt=0),
+    clip_duration: float = Form(30, gt=0, le=600),
+    max_clips: int = Form(10, ge=1, le=20),
+):
+    """Suggest promising time ranges from a user-provided SRT transcript using transparent keyword heuristics."""
+    if not math.isfinite(video_duration) or video_duration <= 0:
+        raise HTTPException(status_code=422, detail="Durasi video tidak valid.")
+    if video_duration > 24 * 3600:
+        raise HTTPException(status_code=422, detail="Durasi video maksimal 24 jam untuk analisis subtitle.")
+    max_clips = min(max_clips, max(1, int(1800 // clip_duration)))
+    if Path(subtitles.filename or "").suffix.lower() != ".srt":
+        await subtitles.close()
+        raise HTTPException(status_code=415, detail="Unggah subtitle berformat .srt.")
+    try:
+        raw = await subtitles.read(10 * 1024 * 1024 + 1)
+        if len(raw) > 10 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="Ukuran subtitle maksimal 10 MB.")
+        source = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise HTTPException(status_code=422, detail="Subtitle harus menggunakan encoding UTF-8.")
+    finally:
+        await subtitles.close()
+    cues = parse_srt_cues(source)
+    if not cues:
+        raise HTTPException(status_code=422, detail="Tidak ditemukan dialog bertimestamp yang valid di file SRT.")
+    usable_duration = min(clip_duration, video_duration)
+    max_start = max(0.0, video_duration - usable_duration)
+    candidates = []
+    for cue_start, cue_end, cue_text in cues:
+        center = (cue_start + cue_end) / 2
+        start = min(max(0.0, center - usable_duration * 0.25), max_start)
+        end = start + usable_duration
+        text_window = " ".join(text for begin, finish, text in cues if finish > start and begin < end)
+        score = score_transcript(text_window)
+        if score > 0:
+            candidates.append({"start_seconds": round(start, 2), "duration_seconds": round(usable_duration, 2), "score": round(score, 2), "preview": text_window[:220]})
+    candidates.sort(key=lambda item: item["score"], reverse=True)
+    selected = []
+    for candidate in candidates:
+        start = candidate["start_seconds"]
+        end = start + candidate["duration_seconds"]
+        if any(not (end <= item["start_seconds"] or start >= item["start_seconds"] + item["duration_seconds"]) for item in selected):
+            continue
+        selected.append(candidate)
+        if len(selected) >= max_clips:
+            break
+    selected.sort(key=lambda item: item["start_seconds"])
+    return {"method": "keyword_heuristic", "is_ai": False, "count": len(selected), "suggestions": selected,
+            "note": "Saran memakai pencocokan kata kunci pada subtitle, bukan model AI dan belum memahami konteks atau kualitas visual video."}
+
 def health():
     return {
         "status": "ok",
