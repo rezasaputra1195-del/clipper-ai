@@ -91,19 +91,6 @@ async def process_clip(
 
     size = 0
     try:
-        if subtitles:
-            if Path(subtitles.filename or "").suffix.lower() != ".srt":
-                raise HTTPException(status_code=415, detail="Subtitle harus berformat .srt.")
-            subtitle_bytes = await subtitles.read(10 * 1024 * 1024 + 1)
-            if len(subtitle_bytes) > 10 * 1024 * 1024:
-                raise HTTPException(status_code=413, detail="Ukuran file subtitle maksimal 10 MB.")
-            if not subtitle_bytes.strip():
-                raise HTTPException(status_code=422, detail="File subtitle kosong.")
-            try:
-                subtitle_bytes.decode("utf-8-sig")
-            except UnicodeDecodeError:
-                raise HTTPException(status_code=422, detail="Simpan subtitle SRT dengan encoding UTF-8.")
-            subtitle_path.write_bytes(subtitle_bytes)
 
         with source_path.open("wb") as destination:
             while chunk := await video.read(1024 * 1024):
@@ -217,6 +204,20 @@ async def process_batch(
 
     size = 0
     try:
+        if subtitles:
+            if Path(subtitles.filename or "").suffix.lower() != ".srt":
+                raise HTTPException(status_code=415, detail="Subtitle harus berformat .srt.")
+            subtitle_bytes = await subtitles.read(10 * 1024 * 1024 + 1)
+            if len(subtitle_bytes) > 10 * 1024 * 1024:
+                raise HTTPException(status_code=413, detail="Ukuran file subtitle maksimal 10 MB.")
+            if not subtitle_bytes.strip():
+                raise HTTPException(status_code=422, detail="File subtitle kosong.")
+            try:
+                subtitle_bytes.decode("utf-8-sig")
+            except UnicodeDecodeError:
+                raise HTTPException(status_code=422, detail="Simpan subtitle SRT dengan encoding UTF-8.")
+            subtitle_path.write_bytes(subtitle_bytes)
+
         with source_path.open("wb") as destination:
             while chunk := await video.read(1024 * 1024):
                 size += len(chunk)
