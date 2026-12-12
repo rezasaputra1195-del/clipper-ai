@@ -54,6 +54,9 @@ a{color:#55d6be}
 <button type="button" onclick="autoSplitSegments()">Buat sesuai jumlah pilihan</button>
 <button type="button" onclick="autoSplitMaximum()">Buat sebanyak mungkin</button>
 <p class="small" id="autoSplitStatus">Pilih video agar durasinya terbaca, lalu tentukan pembagian klip.</p>
+<button type="button" id="transcribeBtn" onclick="transcribeVideo()">Buat subtitle otomatis dari suara video</button>
+<p class="small" id="transcribeStatus">Transkripsi otomatis memakai model Whisper open-source di server. Server harus dipasang dengan dependensi opsional terlebih dahulu.</p>
+<a id="srtDownload" hidden>Unduh subtitle hasil transkripsi (.SRT)</a>
 <label class="field" for="subtitleFile">Subtitle video (opsional, file .SRT)</label>
 <input type="file" id="subtitleFile" accept=".srt,application/x-subrip">
 <button type="button" id="suggestBtn" onclick="suggestFromSubtitles()">Cari momen menarik dari subtitle</button>
@@ -93,14 +96,16 @@ a{color:#55d6be}
 <script>
 const fileInput=document.getElementById('videoFile');
 const preview=document.getElementById('preview');
-let resultUrl=null, batchUrl=null, previewUrl=null, segmentCount=0, sourceDuration=null;
+let resultUrl=null, batchUrl=null, previewUrl=null, segmentCount=0, sourceDuration=null, generatedSubtitleFile=null;
 addSegment(0,30);
 fileInput.addEventListener('change',()=>{
  const file=fileInput.files[0]; if(!file)return;
  if(previewUrl)URL.revokeObjectURL(previewUrl);
  previewUrl=URL.createObjectURL(file);
  preview.src=previewUrl;
- sourceDuration=null;
+ sourceDuration=null;generatedSubtitleFile=null;
+ document.getElementById('srtDownload').hidden=true;
+ document.getElementById('transcribeStatus').textContent='Video berubah. Buat ulang subtitle otomatis jika diperlukan.';
  document.getElementById('durationInfo').textContent='Membaca durasi video...';
  document.getElementById('fileInfo').textContent=file.name+' • '+(file.size/1024/1024).toFixed(1)+' MB';
  preview.onloadedmetadata=()=>{sourceDuration=Number.isFinite(preview.duration)?preview.duration:null;document.getElementById('durationInfo').textContent=sourceDuration===null?'Durasi video tidak dapat dibaca.':'Durasi video: '+formatTime(sourceDuration)+' ('+sourceDuration.toFixed(1)+' detik).';};
@@ -210,7 +215,7 @@ async function processBatch(){
  if(segments.reduce((sum,s)=>sum+s.duration_seconds,0)>1800){alert('Total durasi hasil maksimal 30 menit.');return;}
  if(sourceDuration!==null&&segments.some(s=>!validateRange(s.start_seconds,s.duration_seconds))){alert('Ada klip yang melewati durasi video ('+formatTime(sourceDuration)+'). Periksa waktu mulai dan durasinya.');return;}
  const data=new FormData();data.append('video',file);data.append('segments_json',JSON.stringify(segments));data.append('aspect_ratio',document.getElementById('ratio').value);
-  const subtitleFile=document.getElementById('subtitleFile').files[0];if(subtitleFile)data.append('subtitles',subtitleFile);
+  const subtitleFile=document.getElementById('subtitleFile').files[0]||generatedSubtitleFile;if(subtitleFile)data.append('subtitles',subtitleFile);
  btn.disabled=true;status.textContent='Mengunggah video dan membuat '+segments.length+' klip. Proses dapat memerlukan waktu...';
  try{
   const response=await fetch(base+'/clips/batch',{method:'POST',body:data});
@@ -224,8 +229,30 @@ async function processBatch(){
 }
 
 
+
+async function transcribeVideo(){
+ const video=fileInput.files[0],base=apiBase(),status=document.getElementById('transcribeStatus'),btn=document.getElementById('transcribeBtn');
+ if(!video){status.textContent='Pilih video terlebih dahulu.';return;}
+ if(!base){status.textContent='Server backend belum dipasang. Transkripsi belum dapat dijalankan dari situs.';return;}
+ btn.disabled=true;status.textContent='Mengunggah video dan membuat subtitle. Video panjang bisa membutuhkan waktu lama; jangan tutup halaman.';
+ try{
+  const data=new FormData();data.append('video',video);
+  const response=await fetch(base+'/clips/transcribe',{method:'POST',body:data});
+  if(!response.ok){let message='Server gagal membuat subtitle.';try{const body=await response.json();message=body.detail||message;}catch(_){}throw new Error(message);}
+  const result=await response.json();
+  generatedSubtitleFile=new File([result.srt],'clipper-ai-otomatis.srt',{type:'application/x-subrip'});
+  const url=URL.createObjectURL(new Blob([result.srt],{type:'application/x-subrip;charset=utf-8'}));
+  const link=document.getElementById('srtDownload');
+  if(link.dataset.url)URL.revokeObjectURL(link.dataset.url);
+  link.dataset.url=url;link.href=url;link.download='clipper-ai-otomatis.srt';link.hidden=false;
+  status.textContent='Selesai: '+result.segments+' baris subtitle dibuat. Model '+result.model+'. Periksa kembali hasil transkripsi sebelum dipakai.';
+  document.getElementById('suggestStatus').textContent='Subtitle otomatis siap. Kamu bisa langsung mencari momen menarik berdasarkan teks ini.';
+ }catch(e){status.textContent='Belum berhasil: '+e.message;}
+ finally{btn.disabled=false;}
+}
+
 async function suggestFromSubtitles(){
- const file=document.getElementById('subtitleFile').files[0],base=apiBase(),status=document.getElementById('suggestStatus'),btn=document.getElementById('suggestBtn');
+ const file=document.getElementById('subtitleFile').files[0]||generatedSubtitleFile,base=apiBase(),status=document.getElementById('suggestStatus'),btn=document.getElementById('suggestBtn');
  const duration=Number(document.getElementById('autoDuration').value),count=Number(document.getElementById('autoCount').value);
  if(!file){status.textContent='Pilih file subtitle SRT terlebih dahulu.';return;}
  if(!base){status.textContent='Server belum dipasang. Saran klip memerlukan backend aktif.';return;}
