@@ -60,7 +60,8 @@ a{color:#55d6be}
 <label class="field" for="subtitleFile">Subtitle video (opsional, file .SRT)</label>
 <input type="file" id="subtitleFile" accept=".srt,application/x-subrip">
 <button type="button" id="suggestBtn" onclick="suggestFromSubtitles()">Cari momen menarik dari subtitle</button>
-<p class="small" id="suggestStatus">Unggah SRT untuk mendapatkan saran rentang klip berdasarkan kata kunci.</p>
+<p class="small" id="suggestStatus">Unggah SRT atau buat subtitle otomatis untuk mencari momen dan menyiapkan hook, caption, serta hashtag dari isi klip.</p>
+<div id="contentPacks"></div>
 <p class="small">Jika sudah punya subtitle SRT yang waktunya mengikuti video asli, unggah di sini. Subtitle akan dimasukkan sebagai trek subtitle yang bisa diaktifkan di pemutar MP4, bukan ditempel permanen ke gambar.</p>
 <div id="segments"></div>
 <button type="button" onclick="addSegment()">+ Tambah klip</button>
@@ -71,7 +72,7 @@ a{color:#55d6be}
 
 <div class="card">
 <h3>3. Buat hook dan caption</h3>
-<p class="small">Untuk sementara, masukkan topik atau isi pembicaraan secara manual. Hook belum dianalisis otomatis dari suara video.</p>
+<p class="small">Gunakan hasil hook dan caption otomatis dari analisis subtitle di atas. Generator manual di bawah tetap tersedia jika ingin membuat variasi berdasarkan topik sendiri.</p>
 <textarea id="topic" rows="3" placeholder="Contoh: Tips sukses memulai usaha..."></textarea>
 <button onclick="makeHook()">Buat hook</button>
 <p id="hookResult"></p>
@@ -265,6 +266,7 @@ async function suggestFromSubtitles(){
   const response=await fetch(base+'/clips/suggest',{method:'POST',body:data});
   if(!response.ok){let message='Tidak dapat menganalisis subtitle.';try{const body=await response.json();message=body.detail||message;}catch(_){}throw new Error(message);}
   const result=await response.json();
+  renderContentPacks(result.suggestions);
   document.getElementById('segments').innerHTML='';segmentCount=0;
   result.suggestions.forEach(item=>addSegment(item.start_seconds,item.duration_seconds));
   if(result.count===0){status.textContent='Belum ada bagian yang cukup kuat menurut pola dialog subtitle. Kamu bisa menambahkan klip secara manual.';}
@@ -274,6 +276,32 @@ async function suggestFromSubtitles(){
   }
  }catch(e){status.textContent='Belum berhasil: '+e.message;}
  finally{btn.disabled=false;}
+}
+
+function renderContentPacks(suggestions){
+ const container=document.getElementById('contentPacks');
+ container.innerHTML='';
+ if(!suggestions||!suggestions.length)return;
+ const heading=document.createElement('h3');
+ heading.textContent='Hook dan caption berdasarkan isi setiap klip';
+ container.appendChild(heading);
+ suggestions.forEach((item,index)=>{
+  const pack=item.content||{};
+  const card=document.createElement('div');
+  card.className='notice';card.style.margin='10px 0';
+  const title=document.createElement('strong');title.textContent='Klip '+(index+1)+' · '+formatTime(item.start_seconds);card.appendChild(title);
+  const hookLabel=document.createElement('p');hookLabel.textContent='HOOK';hookLabel.style.fontWeight='bold';card.appendChild(hookLabel);
+  const hook=document.createElement('p');hook.textContent=pack.hook||item.preview||'Belum tersedia';card.appendChild(hook);
+  const captionLabel=document.createElement('p');captionLabel.textContent='CAPTION';captionLabel.style.fontWeight='bold';card.appendChild(captionLabel);
+  const caption=document.createElement('p');caption.textContent=pack.caption||item.preview||'';card.appendChild(caption);
+  const tagsLabel=document.createElement('p');tagsLabel.textContent='HASHTAG';tagsLabel.style.fontWeight='bold';card.appendChild(tagsLabel);
+  const tags=document.createElement('p');tags.textContent=(pack.hashtags||[]).join(' ');card.appendChild(tags);
+  const note=document.createElement('p');note.className='small';note.textContent=pack.note||'Periksa kembali sebelum dipublikasikan.';card.appendChild(note);
+  const copyButton=document.createElement('button');copyButton.type='button';copyButton.textContent='Salin hook + caption + hashtag';
+  copyButton.addEventListener('click',()=>copyText('HOOK: '+(pack.hook||'')+'\\n\\nCAPTION: '+(pack.caption||'')+'\\n\\n'+(pack.hashtags||[]).join(' ')));
+  card.appendChild(copyButton);
+  container.appendChild(card);
+ });
 }
 
 function makeHook(){
