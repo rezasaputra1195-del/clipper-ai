@@ -104,6 +104,7 @@ fileInput.addEventListener('change',()=>{
  previewUrl=URL.createObjectURL(file);
  preview.src=previewUrl;
  sourceDuration=null;generatedSubtitleFile=null;
+ document.getElementById('subtitleFile').value='';
  document.getElementById('srtDownload').hidden=true;
  document.getElementById('transcribeStatus').textContent='Video berubah. Buat ulang subtitle otomatis jika diperlukan.';
  document.getElementById('durationInfo').textContent='Membaca durasi video...';
