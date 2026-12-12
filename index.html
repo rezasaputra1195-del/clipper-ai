@@ -80,7 +80,8 @@ a{color:#55d6be}
 <script>
 const fileInput=document.getElementById('videoFile');
 const preview=document.getElementById('preview');
-let resultUrl=null, batchUrl=null, segmentCount=0;\naddSegment(0,30);
+let resultUrl=null, batchUrl=null, segmentCount=0;
+addSegment(0,30);
 fileInput.addEventListener('change',()=>{
  const file=fileInput.files[0]; if(!file)return;
  preview.src=URL.createObjectURL(file);
@@ -153,7 +154,8 @@ async function processBatch(){
  }catch(e){status.textContent='Belum berhasil: '+e.message;}
  finally{btn.disabled=false;}
 }
-\nfunction makeHook(){
+
+function makeHook(){
  const topic=document.getElementById('topic').value.trim();if(!topic){alert('Masukkan topik video terlebih dahulu.');return;}
  const hooks=['Jangan lewatkan hal penting tentang '+topic+'!','Ternyata ini yang perlu kamu tahu tentang '+topic+'!','Simak sampai selesai, ini penting: '+topic+'!','Banyak orang belum tahu fakta tentang '+topic+'!'];
  const result=hooks[Math.floor(Math.random()*hooks.length)];
