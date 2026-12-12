@@ -9,7 +9,7 @@ Backend FastAPI untuk pemotongan video MP4 menggunakan FFmpeg. Fitur ini memerlu
 - Pemotongan beberapa klip MP4 dari rentang waktu pilihan pengguna: `POST /clips/batch`.
 - Rasio keluaran 9:16, 4:5, 3:4, dan 1:1.
 - Hasil batch dikemas menjadi satu file ZIP berisi MP4.
-- Antarmuka web sudah memiliki pilihan klip tunggal dan batch, pengaturan jumlah klip serta durasi, pembagian rentang waktu berurutan, dan unduhan ZIP.
+- Antarmuka web sudah memiliki pilihan klip tunggal dan batch, pengaturan jumlah klip serta durasi, pembagian rentang waktu berurutan (termasuk opsi membuat sebanyak mungkin sesuai durasi pilihan), dan unduhan ZIP.
 - File sumber dan file sementara dibersihkan setelah proses.
 - Validasi waktu menolak nilai angka yang tidak valid.
 - CORS memiliki daftar asal bawaan terbatas; sesuaikan `CLIPPER_CORS_ORIGINS` untuk domain frontend yang dipercaya.
