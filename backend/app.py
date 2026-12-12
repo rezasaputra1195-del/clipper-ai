@@ -91,6 +91,20 @@ async def process_clip(
 
     size = 0
     try:
+        if subtitles:
+            if Path(subtitles.filename or "").suffix.lower() != ".srt":
+                raise HTTPException(status_code=415, detail="Subtitle harus berformat .srt.")
+            subtitle_bytes = await subtitles.read(10 * 1024 * 1024 + 1)
+            if len(subtitle_bytes) > 10 * 1024 * 1024:
+                raise HTTPException(status_code=413, detail="Ukuran file subtitle maksimal 10 MB.")
+            if not subtitle_bytes.strip():
+                raise HTTPException(status_code=422, detail="File subtitle kosong.")
+            try:
+                subtitle_bytes.decode("utf-8-sig")
+            except UnicodeDecodeError:
+                raise HTTPException(status_code=422, detail="Simpan subtitle SRT dengan encoding UTF-8.")
+            subtitle_path.write_bytes(subtitle_bytes)
+
         with source_path.open("wb") as destination:
             while chunk := await video.read(1024 * 1024):
                 size += len(chunk)
@@ -157,8 +171,9 @@ async def process_batch(
     video: UploadFile = File(...),
     segments_json: str = Form(...),
     aspect_ratio: Literal["9:16", "4:5", "3:4", "1:1"] = Form("9:16"),
+    subtitles: UploadFile | None = File(None),
 ):
-    """Create a ZIP containing up to 20 user-selected MP4 segments."""
+    """Create a ZIP containing MP4 segments and optional synchronized SRT subtitle tracks."""
     ffmpeg = require_binary("ffmpeg")
     ffprobe = require_binary("ffprobe")
 
@@ -195,6 +210,7 @@ async def process_batch(
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     job_id = uuid.uuid4().hex
     source_path = INPUT_DIR / f"{job_id}{suffix}"
+    subtitle_path = INPUT_DIR / f"{job_id}.srt" if subtitles else None
     job_dir = OUTPUT_DIR / job_id
     zip_path = OUTPUT_DIR / f"{job_id}.zip"
     job_dir.mkdir(parents=True, exist_ok=True)
@@ -227,12 +243,25 @@ async def process_batch(
         rendered = []
         for index, (start, duration) in enumerate(normalized, start=1):
             clip_path = job_dir / f"clip-{index:02d}.mp4"
+            command = [
+                ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+                "-ss", str(start), "-i", str(source_path),
+            ]
+            if subtitle_path:
+                # Shift source-timeline SRT timestamps so each clip starts at 00:00.
+                command.extend(["-itsoffset", str(-start), "-i", str(subtitle_path)])
+            command.extend(["-t", str(duration), "-vf", vf])
+            if subtitle_path:
+                command.extend(["-map", "0:v:0", "-map", "0:a?", "-map", "1:0"])
+            command.extend([
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+                "-c:a", "aac", "-b:a", "128k",
+            ])
+            if subtitle_path:
+                command.extend(["-c:s", "mov_text"])
+            command.extend(["-movflags", "+faststart", str(clip_path)])
             result = subprocess.run(
-                [ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
-                 "-ss", str(start), "-i", str(source_path), "-t", str(duration),
-                 "-vf", vf, "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
-                 "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(clip_path)],
-                capture_output=True, text=True, timeout=1800, check=False,
+                command, capture_output=True, text=True, timeout=1800, check=False,
             )
             if result.returncode != 0 or not clip_path.exists():
                 raise HTTPException(status_code=500, detail=f"Gagal membuat klip nomor {index}.")
@@ -258,4 +287,8 @@ async def process_batch(
         raise
     finally:
         await video.close()
+        if subtitles:
+            await subtitles.close()
         source_path.unlink(missing_ok=True)
+        if subtitle_path:
+            subtitle_path.unlink(missing_ok=True)
