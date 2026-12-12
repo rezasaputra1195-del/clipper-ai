@@ -51,7 +51,8 @@ a{color:#55d6be}
 <input type="number" id="autoCount" min="1" max="20" value="5">
 <label class="field" for="autoDuration">Durasi setiap klip (detik)</label>
 <input type="number" id="autoDuration" min="1" max="600" value="30">
-<button type="button" onclick="autoSplitSegments()">Bagi waktu otomatis</button>
+<button type="button" onclick="autoSplitSegments()">Buat sesuai jumlah pilihan</button>
+<button type="button" onclick="autoSplitMaximum()">Buat sebanyak mungkin</button>
 <p class="small" id="autoSplitStatus">Pilih video agar durasinya terbaca, lalu tentukan pembagian klip.</p>
 <div id="segments"></div>
 <button type="button" onclick="addSegment()">+ Tambah klip</button>
@@ -169,6 +170,26 @@ function autoSplitSegments(){
  segmentCount=0;
  for(let i=0;i<count;i++)addSegment(i*duration,duration);
  status.textContent=count+' klip dibuat berurutan dari awal video. Total durasi: '+formatTime(total)+'. Kamu masih bisa mengubah waktu tiap klip secara manual.';
+}
+function autoSplitMaximum(){
+ const duration=Number(document.getElementById('autoDuration').value);
+ const status=document.getElementById('autoSplitStatus');
+ if(!Number.isFinite(duration)||duration<1||duration>600){status.textContent='Durasi setiap klip harus 1 sampai 600 detik.';return;}
+ if(sourceDuration===null||!Number.isFinite(sourceDuration)||sourceDuration<=0){status.textContent='Pilih video yang durasinya dapat dibaca terlebih dahulu.';return;}
+ const usableDuration=Math.min(sourceDuration,1800);
+ const count=Math.min(20,Math.ceil(usableDuration/duration));
+ if(count<1){status.textContent='Durasi video terlalu pendek untuk membuat klip.';return;}
+ document.getElementById('segments').innerHTML='';
+ segmentCount=0;
+ let createdDuration=0;
+ for(let i=0;i<count;i++){
+  const remaining=usableDuration-i*duration;
+  const clipDuration=Math.min(duration,remaining);
+  if(clipDuration<1)break;
+  addSegment(i*duration,Number(clipDuration.toFixed(2)));
+  createdDuration+=clipDuration;
+ }
+ status.textContent=segmentCount+' klip dibuat sebanyak mungkin berdasarkan durasi pilihan. Total hasil '+formatTime(createdDuration)+'. Batas saat ini 20 klip dan 30 menit total. Kamu bisa mengubah waktu tiap klip.';
 }
 function renumberSegments(){
  document.querySelectorAll('#segments .notice').forEach((row,i)=>{row.querySelector('strong').textContent='Klip '+(i+1);});
