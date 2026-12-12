@@ -1,8 +1,9 @@
 """Clipper AI backend: real MP4 trimming and aspect-ratio rendering.
 
 Requires FFmpeg and FFprobe installed on the host. This first backend stage
-performs deterministic trimming; AI highlight detection/transcription is a
-separate integration and is not claimed to be implemented here.
+performs deterministic trimming. Optional speech transcription uses an open-source
+Whisper model when its separate requirements are installed; AI highlight ranking
+remains a separate, unimplemented feature.
 """
 from __future__ import annotations
 
@@ -238,14 +239,16 @@ async def transcribe_video(video: UploadFile = File(...)):
                         raise HTTPException(status_code=503, detail=f"Model transkripsi gagal dimuat: {str(exc)[:180]}")
 
         try:
-            segments, info = TRANSCRIPTION_MODEL.transcribe(
-                str(audio_path), language="id", beam_size=5, vad_filter=True
-            )
-            output = []
-            for segment in segments:
-                text = segment.text.strip()
-                if text and segment.end > segment.start:
-                    output.append(f"{len(output) + 1}\n{format_srt_time(segment.start)} --> {format_srt_time(segment.end)}\n{text}\n")
+            # Serialize inference because one CPU model instance is shared by requests.
+            with TRANSCRIPTION_MODEL_LOCK:
+                segments, info = TRANSCRIPTION_MODEL.transcribe(
+                    str(audio_path), language="id", beam_size=5, vad_filter=True
+                )
+                output = []
+                for segment in segments:
+                    text = segment.text.strip()
+                    if text and segment.end > segment.start:
+                        output.append(f"{len(output) + 1}\n{format_srt_time(segment.start)} --> {format_srt_time(segment.end)}\n{text}\n")
         except Exception as exc:
             raise HTTPException(status_code=500, detail=f"Transkripsi gagal: {str(exc)[:180]}")
 
