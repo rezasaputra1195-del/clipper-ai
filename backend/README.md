@@ -6,6 +6,7 @@ Backend FastAPI untuk pemotongan video MP4 menggunakan FFmpeg. Fitur ini memerlu
 
 - Pemeriksaan kesiapan layanan: `GET /health`.
 - Saran rentang klip dari subtitle SRT melalui `POST /clips/suggest`, memakai pencocokan kata kunci sederhana tanpa layanan AI eksternal.
+- Endpoint opsional `POST /clips/transcribe` untuk membuat file SRT bahasa Indonesia dari suara video memakai Faster-Whisper (model Whisper tiny, CPU/int8).
 - Pemotongan satu klip MP4: `POST /clips/process`.
 - Pemotongan beberapa klip MP4 dari rentang waktu pilihan pengguna: `POST /clips/batch`.
 - Rasio keluaran 9:16, 4:5, 3:4, dan 1:1.
@@ -43,6 +44,12 @@ Kirim multipart form ke `/clips/batch`:
 
 Batas batch saat ini: 1–20 klip, maksimal 600 detik per klip, dan total durasi hasil maksimal 1.800 detik (30 menit) per permintaan. Rentang waktu harus berada di dalam durasi video sumber. File subtitle opsional harus berformat SRT UTF-8 dan maksimal 10 MB; subtitle menjadi trek yang dapat diaktifkan pada pemutar yang mendukung, bukan teks yang dibakar permanen ke gambar.
 
+## Transkripsi otomatis opsional
+
+Fitur ini tidak ikut memasang model berat pada instalasi backend standar. Untuk mengaktifkannya, pasang dependensi opsional dengan `pip install -r requirements-transcription.txt`. Endpoint `/clips/transcribe` mengekstrak audio dengan FFmpeg, lalu memakai Faster-Whisper open-source dengan model `tiny` di CPU (`int8`) dan bahasa Indonesia. Model akan diunduh saat pertama kali digunakan; server memerlukan koneksi internet pada pemakaian pertama dan ruang penyimpanan untuk model. Ubah model melalui `CLIPPER_WHISPER_MODEL` bila server memiliki sumber daya memadai.
+
+Transkripsi video dibatasi maksimal 2 jam dan ukuran unggahan mengikuti `CLIPPER_MAX_UPLOAD_BYTES`. Pemrosesan video panjang dapat memakan waktu lama dan membutuhkan RAM/CPU serta ruang disk yang cukup. Model tiny lebih ringan tetapi hasil bahasa Indonesia bisa keliru; selalu periksa subtitle. Ini tidak memakai API AI berbayar, tetapi penggunaan server tetap membutuhkan sumber daya komputasi.
+
 ## Saran momen dari subtitle (eksperimental)
 
 Kirim `subtitles` (SRT UTF-8), `video_duration`, `clip_duration`, dan `max_clips` ke `POST /clips/suggest`. Backend memberi saran rentang berdasarkan kata kunci, angka, dan tanda baca. Ini heuristik sederhana, **bukan AI**, tidak memahami konteks secara mendalam, dan hasil harus diperiksa manual.
@@ -50,7 +57,7 @@ Kirim `subtitles` (SRT UTF-8), `video_duration`, `clip_duration`, dan `max_clips
 ## Belum tersedia
 
 - Deteksi momen menarik dengan model AI yang memahami konteks audio/video.
-- Transkripsi dan pembuatan subtitle otomatis dari ucapan video. Subtitle SRT harus disediakan pengguna saat ini.
+- Transkripsi otomatis belum tersedia pada server publik; endpoint opsional hanya bekerja setelah dependensi Whisper dipasang di server backend.
 - Pengambilan video langsung dari tautan YouTube/TikTok/Instagram/Facebook/X.
 - Antrean pekerjaan dan pemrosesan latar belakang untuk video panjang.
 - Server backend publik yang sudah aktif untuk menerima dan memproses unggahan.
