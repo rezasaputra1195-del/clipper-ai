@@ -102,6 +102,66 @@ def score_transcript(text: str) -> float:
         score += 1.0
     return score
 
+CONTEXT_OPENERS = (
+    "jadi", "nah", "karena", "sebab", "tetapi", "tapi", "namun", "padahal",
+    "ternyata", "akhirnya", "misalnya", "contohnya", "intinya", "kesimpulannya",
+)
+PERSONAL_STORY_TERMS = (
+    "saya", "aku", "kami", "dulu", "pernah", "pengalaman", "waktu itu",
+    "menurut saya", "jujur", "rasanya",
+)
+EMOTION_TERMS = (
+    "senang", "sedih", "marah", "takut", "kaget", "terkejut", "bangga",
+    "menyesal", "khawatir", "bahagia", "lucu", "heran",
+)
+
+
+def score_context_window(cues: list[tuple[float, float, str]]) -> tuple[float, list[str]]:
+    """Rank a subtitle window using transparent conversational-structure heuristics."""
+    if not cues:
+        return 0.0, []
+    text = " ".join(cue[2] for cue in cues)
+    normalized = text.lower()
+    score = score_transcript(text)
+    reasons = []
+
+    # Prefer windows that contain a complete spoken thought rather than a fragment.
+    endings = sum(bool(re.search(r"[.!?…][\"')\]]*$", cue[2].strip())) for cue in cues)
+    if endings:
+        score += min(endings, 3) * 0.9
+        reasons.append("kalimat selesai")
+
+    # A question followed shortly by another speaker/statement often forms a useful exchange.
+    question_indices = [i for i, cue in enumerate(cues) if "?" in cue[2]]
+    if any(i + 1 < len(cues) and cues[i + 1][0] - cues[i][1] <= 3.0
+           for i in question_indices):
+        score += 2.2
+        reasons.append("pola tanya-jawab")
+
+    if any(re.search(r"(?<!\\w)" + re.escape(term) + r"(?!\\w)", normalized)
+           for term in CONTEXT_OPENERS):
+        score += 1.2
+        reasons.append("peralihan atau penjelasan topik")
+
+    if any(term in normalized for term in PERSONAL_STORY_TERMS):
+        score += 1.3
+        reasons.append("cerita atau pengalaman pribadi")
+
+    if any(term in normalized for term in EMOTION_TERMS):
+        score += 1.1
+        reasons.append("ungkapan emosi")
+
+    # Penalize isolated captions and large gaps: they are less likely to form one coherent moment.
+    if len(cues) >= 2:
+        gaps = [max(0.0, cues[i + 1][0] - cues[i][1]) for i in range(len(cues) - 1)]
+        if max(gaps, default=0.0) <= 1.8:
+            score += 1.0
+            reasons.append("dialog berkesinambungan")
+        elif max(gaps, default=0.0) >= 5.0:
+            score -= 1.5
+
+    return max(0.0, score), reasons
+
 @app.post("/clips/suggest")
 async def suggest_clips(
     subtitles: UploadFile = File(...),
@@ -133,14 +193,27 @@ async def suggest_clips(
     usable_duration = min(clip_duration, video_duration)
     max_start = max(0.0, video_duration - usable_duration)
     candidates = []
+    seen_starts = set()
     for cue_start, cue_end, cue_text in cues:
-        center = (cue_start + cue_end) / 2
-        start = min(max(0.0, center - usable_duration * 0.25), max_start)
+        # Snap candidate starts to a subtitle boundary so clips are less likely to begin mid-sentence.
+        start = min(max(0.0, cue_start), max_start)
+        start_key = round(start, 1)
+        if start_key in seen_starts:
+            continue
+        seen_starts.add(start_key)
         end = start + usable_duration
-        text_window = " ".join(text for begin, finish, text in cues if finish > start and begin < end)
-        score = score_transcript(text_window)
-        if score > 0:
-            candidates.append({"start_seconds": round(start, 2), "duration_seconds": round(usable_duration, 2), "score": round(score, 2), "preview": text_window[:220]})
+        window_cues = [(begin, finish, text) for begin, finish, text in cues
+                       if finish > start and begin < end]
+        text_window = " ".join(item[2] for item in window_cues)
+        score, reasons = score_context_window(window_cues)
+        if score > 0 and text_window:
+            candidates.append({
+                "start_seconds": round(start, 2),
+                "duration_seconds": round(usable_duration, 2),
+                "score": round(score, 2),
+                "reasons": reasons[:4],
+                "preview": text_window[:220],
+            })
     candidates.sort(key=lambda item: item["score"], reverse=True)
     selected = []
     for candidate in candidates:
@@ -152,8 +225,8 @@ async def suggest_clips(
         if len(selected) >= max_clips:
             break
     selected.sort(key=lambda item: item["start_seconds"])
-    return {"method": "keyword_heuristic", "is_ai": False, "count": len(selected), "suggestions": selected,
-            "note": "Saran memakai pencocokan kata kunci pada subtitle, bukan model AI dan belum memahami konteks atau kualitas visual video."}
+    return {"method": "conversation_structure_heuristic", "is_ai": False, "count": len(selected), "suggestions": selected,
+            "note": "Peringkat menggabungkan kata kunci, batas kalimat, kesinambungan dialog, pola tanya-jawab, peralihan topik, cerita pribadi, dan ungkapan emosi. Ini heuristik berbasis subtitle, bukan model AI; periksa hasil dan kecocokan visual secara manual."}
 
 @app.get("/health")
 def health():
