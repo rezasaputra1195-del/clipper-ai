@@ -17,6 +17,7 @@ from typing import Literal
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from starlette.background import BackgroundTask
 
 app = FastAPI(title="Clipper AI API", version="0.1.0")
 # Set CLIPPER_CORS_ORIGINS to a comma-separated list of trusted website origins in production.
@@ -124,7 +125,8 @@ async def process_clip(
             output_path,
             media_type="video/mp4",
             filename=f"clipper-ai-{job_id}.mp4",
-            background=None,
+            # Remove the rendered file after the response has finished sending it.
+            background=BackgroundTask(output_path.unlink, missing_ok=True),
         )
     finally:
         await video.close()
