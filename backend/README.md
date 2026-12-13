@@ -11,6 +11,7 @@ Backend FastAPI untuk pemotongan video MP4 menggunakan FFmpeg. Fitur ini memerlu
 - Pemotongan satu klip MP4: `POST /clips/process`.
 - Pemotongan beberapa klip MP4 dari rentang waktu pilihan pengguna: `POST /clips/batch`.
 - Rasio keluaran 9:16, 4:5, 3:4, dan 1:1.
+- Posisi crop manual `atas`, `tengah` (default), atau `bawah` untuk memilih bagian vertikal yang dipertahankan saat mengubah rasio.
 - Hasil batch dikemas menjadi satu file ZIP berisi MP4.
 - Ekspor batch dapat menyertakan trek subtitle yang dapat diaktifkan atau membakar subtitle langsung ke gambar video. Mode bakar mendukung pilihan ukuran, posisi, dan warna serta memerlukan FFmpeg dengan filter libass.
 - Antarmuka web sudah memiliki pilihan klip tunggal dan batch, pengaturan jumlah klip serta durasi, pembagian rentang waktu berurutan (termasuk opsi membuat sebanyak mungkin sesuai durasi pilihan), dan unduhan ZIP.
@@ -34,6 +35,7 @@ Kirim multipart form ke `/clips/process`:
 - `start_seconds`: waktu mulai dalam detik.
 - `duration_seconds`: durasi klip, lebih dari 0 hingga 600 detik.
 - `aspect_ratio`: `9:16`, `4:5`, `3:4`, atau `1:1`.
+- `crop_position`: `atas`, `tengah`, atau `bawah` (default tengah).
 - `subtitles`: file SRT UTF-8 opsional.
 - `subtitle_mode`: `track` (default) atau `burn` (teks permanen pada gambar; perlu filter FFmpeg libass).
 - `subtitle_font_size`: 24–60 (default 42).
