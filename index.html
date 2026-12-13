@@ -21,6 +21,7 @@ video{width:100%;max-height:360px;background:#000;border-radius:10px;margin-top:
 .subtitle-preview[data-position="tengah"]{align-items:center}
 .subtitle-preview[data-position="bawah"]{align-items:flex-end}
 
+.crop-preview-wrap{display:flex;justify-content:center;margin:12px 0}.crop-preview-frame{width:min(100%,220px);aspect-ratio:9/16;max-height:300px;overflow:hidden;border:2px solid #55d6be;border-radius:12px;background:#000;position:relative}.crop-preview-frame video{width:100%;height:100%;object-fit:cover;object-position:center center;margin:0;border-radius:0}.crop-preview-frame[data-position="atas"] video{object-position:center top}.crop-preview-frame[data-position="bawah"] video{object-position:center bottom}.crop-preview-label{position:absolute;left:6px;right:6px;bottom:6px;padding:4px;background:rgba(0,0,0,.65);border-radius:5px;text-align:center;font-size:10px;pointer-events:none}
 a{color:#55d6be}
 </style>
 </head>
@@ -55,6 +56,8 @@ a{color:#55d6be}
 <option value="bawah">Bawah (objek di bagian bawah)</option>
 </select>
 <p class="small">Pengaturan ini menggeser area potong secara manual. Belum memakai pelacakan wajah otomatis.</p>
+<div class="crop-preview-wrap"><div class="crop-preview-frame" id="cropPreviewFrame" data-position="tengah"><video id="cropPreviewVideo" muted controls playsinline></video><span class="crop-preview-label">PRATINJAU AREA POTONG</span></div></div>
+<p class="small">Pratinjau ini memperlihatkan perkiraan area yang akan masuk ke video hasil.</p>
 <button id="processBtn" onclick="processClip()">Potong dan buat MP4</button>
 <p class="small" id="processStatus">Pilih video dan atur klip. Pemrosesan membutuhkan server backend yang sudah aktif.</p>
 <a id="downloadLink" hidden>Unduh hasil MP4</a>
@@ -138,6 +141,16 @@ updateSubtitlePreview();
 
 const fileInput=document.getElementById('videoFile');
 const preview=document.getElementById('preview');
+const cropPreviewVideo=document.getElementById('cropPreviewVideo');
+const cropPreviewFrame=document.getElementById('cropPreviewFrame');
+function updateCropPreview(){
+ const ratio=document.getElementById('ratio').value.split(':').map(Number);
+ cropPreviewFrame.style.aspectRatio=ratio[0]+'/'+ratio[1];
+ cropPreviewFrame.dataset.position=document.getElementById('cropPosition').value;
+}
+document.getElementById('ratio').addEventListener('change',updateCropPreview);
+document.getElementById('cropPosition').addEventListener('change',updateCropPreview);
+updateCropPreview();
 let resultUrl=null, batchUrl=null, previewUrl=null, segmentCount=0, sourceDuration=null, generatedSubtitleFile=null;
 addSegment(0,30);
 fileInput.addEventListener('change',()=>{
@@ -145,6 +158,7 @@ fileInput.addEventListener('change',()=>{
  if(previewUrl)URL.revokeObjectURL(previewUrl);
  previewUrl=URL.createObjectURL(file);
  preview.src=previewUrl;
+ cropPreviewVideo.src=previewUrl;
  sourceDuration=null;generatedSubtitleFile=null;
  document.getElementById('contentPacks').innerHTML='';
  document.getElementById('subtitleFile').value='';
