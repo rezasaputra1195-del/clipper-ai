@@ -75,3 +75,9 @@ Penting: ini masih **heuristik berbasis teks subtitle, bukan AI semantik**. Hook
 Kode ini tidak mengaktifkan layanan AI berbayar, langganan, atau API berbayar. Namun, menjalankan backend tetap memerlukan komputer/server yang mendukung FFmpeg. Belum ada server gratis yang dikonfirmasi aktif untuk proyek ini, jadi fitur ekspor belum dapat dipakai dari situs publik sampai backend tersedia.
 
 Jangan masukkan kartu pembayaran, memulai uji coba berbayar, atau menambahkan kunci API berbayar untuk mengikuti panduan ini. Pengembangan repositori tetap dilakukan tanpa biaya.
+
+
+### Pratinjau dan keterbacaan subtitle
+- Antarmuka menampilkan pratinjau subtitle yang mengikuti pilihan ukuran, posisi, dan warna.
+- Teks ASS dibungkus menjadi baris lebih pendek dan tidak lagi dibatasi hanya tiga baris, agar kata-kata pada cue panjang tidak sengaja dibuang.
+- Pratinjau adalah gambaran visual; hasil akhir tetap bergantung pada resolusi video dan dukungan font/rendering FFmpeg.
