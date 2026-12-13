@@ -218,7 +218,7 @@ async function processClip(){
  const start=Number(document.getElementById('start').value), duration=Number(document.getElementById('duration').value);
  if(!file){alert('Pilih video terlebih dahulu.');return;}
  if(!base){status.textContent='Server belum dipasang. Fitur ekspor belum dapat dijalankan.';return;}
- if(!Number.isFinite(start)||start<0||!Number.isFinite(duration)||duration<=0||duration>600){alert('Periksa waktu mulai dan durasi. Durasi maksimal 600 detik per klip.');return;}
+ if(!Number.isFinite(start)||start<0||!Number.isFinite(duration)||duration<900||duration>7200){alert('Periksa waktu mulai dan durasi. Durasi maksimal 600 detik per klip.');return;}
  if(!validateRange(start,duration)){alert('Rentang klip melewati durasi video ('+formatTime(sourceDuration)+').');return;}
  const data=new FormData();data.append('video',file);data.append('start_seconds',String(start));data.append('duration_seconds',String(duration));data.append('aspect_ratio',document.getElementById('ratio').value);data.append('crop_position',document.getElementById('cropPosition').value);
  btn.disabled=true;status.textContent='Sedang mengunggah dan merender video. Jangan tutup halaman...';
@@ -341,7 +341,7 @@ async function suggestFromSubtitles(){
  if(!file){status.textContent='Pilih file subtitle SRT terlebih dahulu.';return;}
  if(!base){status.textContent='Server belum dipasang. Saran klip memerlukan backend aktif.';return;}
  if(sourceDuration===null||!Number.isFinite(sourceDuration)){status.textContent='Pilih video terlebih dahulu agar durasinya terbaca.';return;}
- if(!Number.isFinite(duration)||duration<=0||duration>600||!Number.isInteger(count)||count<1||count>20){status.textContent='Periksa jumlah klip dan durasi klip.';return;}
+ if(!Number.isFinite(duration)||duration<=0||duration>600||!Number.isInteger(count)||count<1||count>20){status.textContent='Durasi saran klip minimal 15 menit dan maksimal 2 jam. Periksa jumlah klip.';return;}
  const data=new FormData();data.append('subtitles',file);data.append('video_duration',String(sourceDuration));data.append('clip_duration',String(duration));data.append('max_clips',String(count));
  btn.disabled=true;status.textContent='Menganalisis teks subtitle untuk mencari bagian yang berpotensi menarik...';
  try{
