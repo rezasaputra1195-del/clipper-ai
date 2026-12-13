@@ -32,6 +32,12 @@ python -m unittest discover -s tests -v
 
 Terdapat 12 kasus uji logika: 3 untuk filter crop dan rasio keluaran, serta 9 untuk parsing SRT, validasi timestamp, pemformatan waktu, penilaian konteks dialog, pembuatan hook/caption/hashtag, ekspor subtitle ASS, dan pembatasan saran klip agar tidak melewati durasi video sumber. Kasus uji ini belum mencakup pengujian render video penuh atau pengujian endpoint pada server produksi.
 
+## Pemasangan di HP Android
+
+Antarmuka web menyediakan manifest aplikasi dan service worker agar dapat ditambahkan ke layar utama melalui browser yang mendukung PWA. Buka situs melalui HTTPS, lalu gunakan tombol **Pasang di HP** atau menu browser **Tambahkan ke layar utama / Instal aplikasi**.
+
+Service worker hanya menyimpan shell antarmuka (HTML, manifest, dan ikon) agar halaman dapat dibuka kembali. Video pengguna, hasil ekspor, permintaan API, dan file besar tidak disimpan ke cache. Mode offline tidak dapat menjalankan pemrosesan MP4 atau transkripsi karena keduanya memerlukan backend aktif.
+
 ## Menjalankan di server sendiri
 
 1. Pasang Python 3.11+ dan FFmpeg/FFprobe.
