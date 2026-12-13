@@ -12,7 +12,7 @@ Backend FastAPI untuk pemotongan video MP4 menggunakan FFmpeg. Fitur ini memerlu
 - Pemotongan beberapa klip MP4 dari rentang waktu pilihan pengguna: `POST /clips/batch`.
 - Rasio keluaran 9:16, 4:5, 3:4, dan 1:1.
 - Hasil batch dikemas menjadi satu file ZIP berisi MP4.
-- Jika pengguna mengunggah file subtitle SRT UTF-8, setiap MP4 batch dapat membawa trek subtitle yang waktunya disesuaikan dengan potongan video.
+- Ekspor batch dapat menyertakan trek subtitle yang dapat diaktifkan atau membakar subtitle langsung ke gambar video. Mode bakar mendukung pilihan ukuran, posisi, dan warna serta memerlukan FFmpeg dengan filter libass.
 - Antarmuka web sudah memiliki pilihan klip tunggal dan batch, pengaturan jumlah klip serta durasi, pembagian rentang waktu berurutan (termasuk opsi membuat sebanyak mungkin sesuai durasi pilihan), dan unduhan ZIP.
 - File sumber dan file sementara dibersihkan setelah proses.
 - Validasi waktu menolak nilai angka yang tidak valid.
@@ -34,6 +34,11 @@ Kirim multipart form ke `/clips/process`:
 - `start_seconds`: waktu mulai dalam detik.
 - `duration_seconds`: durasi klip, lebih dari 0 hingga 600 detik.
 - `aspect_ratio`: `9:16`, `4:5`, `3:4`, atau `1:1`.
+- `subtitles`: file SRT UTF-8 opsional.
+- `subtitle_mode`: `track` (default) atau `burn` (teks permanen pada gambar; perlu filter FFmpeg libass).
+- `subtitle_font_size`: 24–60 (default 42).
+- `subtitle_position`: `atas`, `tengah`, atau `bawah` (default bawah).
+- `subtitle_color`: `putih` atau `kuning` (default putih).
 
 ## Endpoint banyak klip
 
@@ -43,7 +48,7 @@ Kirim multipart form ke `/clips/batch`:
 - `segments_json`: daftar JSON berisi objek `start_seconds` dan `duration_seconds`.
 - `aspect_ratio`: `9:16`, `4:5`, `3:4`, atau `1:1`.
 
-Batas batch saat ini: 1–20 klip, maksimal 600 detik per klip, dan total durasi hasil maksimal 1.800 detik (30 menit) per permintaan. Rentang waktu harus berada di dalam durasi video sumber. File subtitle opsional harus berformat SRT UTF-8 dan maksimal 10 MB; subtitle menjadi trek yang dapat diaktifkan pada pemutar yang mendukung, bukan teks yang dibakar permanen ke gambar.
+Batas batch saat ini: 1–20 klip, maksimal 600 detik per klip, dan total durasi hasil maksimal 1.800 detik (30 menit) per permintaan. Rentang waktu harus berada di dalam durasi video sumber. File subtitle opsional harus berformat SRT UTF-8 dan maksimal 10 MB. Mode trek dapat diaktifkan pada pemutar yang mendukung; mode burn menempelkan teks ke gambar dan memerlukan FFmpeg dengan libass. Mode burn tersedia pada ekspor batch ZIP.
 
 ## Transkripsi otomatis opsional
 
