@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<meta name="description" content="Studio kliping video Clipper AI. Atur potongan, format, dan subtitle video.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>Clipper AI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#fff;font-family:Arial,sans-serif;padding:16px}
+header{text-align:center;padding:14px}header h1{color:#55d6be;margin-bottom:5px}
+.card{background:#1c293b;padding:17px;border-radius:15px;margin:14px 0}
+button{background:#16a68a;color:#fff;border:0;padding:13px;border-radius:9px;font-weight:bold;width:100%;margin-top:10px}
+button:disabled{opacity:.5}input,textarea,select{width:100%;padding:12px;border-radius:8px;border:1px solid #526078;background:#101827;color:#fff;margin:7px 0 12px}
+video{width:100%;max-height:360px;background:#000;border-radius:10px;margin-top:12px}
+.small{color:#b6c3d5;font-size:13px;line-height:1.5}.field{display:block;margin-top:8px}
+#hookResult{font-size:18px;font-weight:bold;color:#55d6be}
+.notice{padding:12px;background:#27374d;border-radius:9px;color:#dce8f5;font-size:13px;line-height:1.5}
+.subtitle-preview{width:min(100%,260px);aspect-ratio:9/16;max-height:320px;margin:12px auto;padding:12% 8%;border-radius:14px;background:linear-gradient(160deg,#536477 0%,#27374d 42%,#101827 100%);display:flex;justify-content:center;align-items:flex-end;overflow:hidden;position:relative}
+.subtitle-preview:before{content:"CONTOH VIDEO";position:absolute;top:14px;left:0;right:0;text-align:center;color:#dce8f5;font-size:10px;letter-spacing:2px;opacity:.7}
+.subtitle-sample{max-width:100%;padding:7px 10px;border-radius:6px;background:rgba(0,0,0,.78);font-weight:800;line-height:1.2;text-align:center;overflow-wrap:anywhere;word-break:normal;text-shadow:0 1px 2px #000;font-size:clamp(13px,calc(var(--subtitle-size,42)*.42px),25px)}
+.subtitle-preview[data-position="atas"]{align-items:flex-start}
+.subtitle-preview[data-position="tengah"]{align-items:center}
+.subtitle-preview[data-position="bawah"]{align-items:flex-end}
+
+.crop-preview-wrap{display:flex;justify-content:center;margin:12px 0}.crop-preview-frame{width:min(100%,220px);aspect-ratio:9/16;max-height:300px;overflow:hidden;border:2px solid #55d6be;border-radius:12px;background:#000;position:relative}.crop-preview-frame video{width:100%;height:100%;object-fit:cover;object-position:center center;margin:0;border-radius:0}.crop-preview-frame[data-position="atas"] video{object-position:center top}.crop-preview-frame[data-position="bawah"] video{object-position:center bottom}.crop-preview-label{position:absolute;left:6px;right:6px;bottom:6px;padding:4px;background:rgba(0,0,0,.65);border-radius:5px;text-align:center;font-size:10px;pointer-events:none}
+a{color:#55d6be}
+</style>
+</head>
+<body>
+<header><h1>✂ CLIPPER AI</h1><p class="small">Studio kliping video</p><button type="button" id="installButton" onclick="installClipper()">Pasang di HP</button><p class="small" id="installStatus">Aplikasi bisa dipasang dari browser Android yang mendukung.</p></header>
+
+<div class="card">
+<h3>1. Pilih video</h3>
+<input type="file" id="videoFile" accept="video/*">
+<video id="preview" controls playsinline></video>
+<p class="small" id="fileInfo">Belum ada video dipilih.</p>
+<p class="notice" id="durationInfo">Durasi video akan terdeteksi setelah video dipilih.</p>
+</div>
+
+<div class="card">
+<h3>2. Pengaturan klip</h3>
+<label class="field" for="start">Waktu mulai (detik)</label>
+<input type="number" id="start" value="0" min="0" step="0.1">
+<label class="field" for="duration">Durasi klip (detik, minimal 900 detik / 15 menit)</label>
+<input type="number" id="duration" value="900" min="900" max="7200" step="1">
+<label class="field" for="ratio">Format video</label>
+<select id="ratio">
+<option value="9:16">9:16 — TikTok / Reels / Shorts</option>
+<option value="4:5">4:5 — Feed portrait</option>
+<option value="3:4">3:4 — Portrait</option>
+<option value="1:1">1:1 — Kotak</option>
+</select>
+<label class="field" for="cropPosition">Bagian gambar yang dipertahankan</label>
+<select id="cropPosition">
+<option value="tengah">Tengah (default)</option>
+<option value="atas">Atas (wajah/teks di bagian atas)</option>
+<option value="bawah">Bawah (objek di bagian bawah)</option>
+</select>
+<p class="small">Pengaturan ini menggeser area potong secara manual. Belum memakai pelacakan wajah otomatis.</p>
+<div class="crop-preview-wrap"><div class="crop-preview-frame" id="cropPreviewFrame" data-position="tengah"><video id="cropPreviewVideo" muted controls playsinline></video><span class="crop-preview-label">PRATINJAU AREA POTONG</span></div></div>
+<p class="small">Pratinjau ini memperlihatkan perkiraan area yang akan masuk ke video hasil.</p>
+<button id="processBtn" onclick="processClip()">Potong dan buat MP4</button>
+<p class="small" id="processStatus">Pilih video dan atur klip. Pemrosesan membutuhkan server backend yang sudah aktif.</p>
+<a id="downloadLink" hidden>Unduh hasil MP4</a>
+<hr style="border-color:#526078;margin:20px 0">
+<h3>Buat beberapa klip sekaligus</h3>
+<p class="small">Atur jumlah klip dan durasi, lalu bagi otomatis secara berurutan dari awal video. Maksimal 20 klip, minimal 15 menit per klip, dan 2 jam total hasil. Ini pembagian waktu, bukan AI pencari momen.</p>
+<label class="field" for="autoCount">Jumlah klip</label>
+<input type="number" id="autoCount" min="1" max="20" value="2">
+<label class="field" for="autoDuration">Durasi setiap klip (detik)</label>
+<input type="number" id="autoDuration" min="900" max="7200" value="900">
+<button type="button" onclick="autoSplitSegments()">Buat sesuai jumlah pilihan</button>
+<button type="button" onclick="autoSplitMaximum()">Buat sebanyak mungkin</button>
+<p class="small" id="autoSplitStatus">Pilih video agar durasinya terbaca, lalu tentukan pembagian klip.</p>
+<button type="button" id="transcribeBtn" onclick="transcribeVideo()">Buat subtitle otomatis dari suara video</button>
+<p class="small" id="transcribeStatus">Transkripsi otomatis memakai model Whisper open-source di server. Server harus dipasang dengan dependensi opsional terlebih dahulu.</p>
+<a id="srtDownload" hidden>Unduh subtitle hasil transkripsi (.SRT)</a>
+<label class="field" for="subtitleFile">Subtitle video (opsional, file .SRT)</label>
+<input type="file" id="subtitleFile" accept=".srt,application/x-subrip">
+<button type="button" id="suggestBtn" onclick="suggestFromSubtitles()">Cari momen menarik dari subtitle</button>
+<p class="small" id="suggestStatus">Unggah SRT atau buat subtitle otomatis untuk mencari momen dan menyiapkan hook, caption, serta hashtag dari isi klip.</p>
+<div id="contentPacks"></div>
+<p class="small">Pilih mode subtitle untuk ekspor klip ZIP.</p>
+<label class="field" for="subtitleMode">Mode subtitle</label>
+<select id="subtitleMode"><option value="track">Trek subtitle (bisa diaktifkan)</option><option value="burn">Tempel permanen ke gambar (TikTok/Reels)</option></select>
+<label class="field" for="subtitleFontSize">Ukuran tulisan</label>
+<select id="subtitleFontSize"><option value="32">Kecil</option><option value="42" selected>Sedang</option><option value="52">Besar</option><option value="60">Sangat besar</option></select>
+<label class="field" for="subtitlePosition">Posisi tulisan</label>
+<select id="subtitlePosition"><option value="bawah" selected>Bawah (margin aman)</option><option value="tengah">Tengah</option><option value="atas">Atas</option></select>
+<label class="field" for="subtitleColor">Warna tulisan</label>
+<select id="subtitleColor"><option value="putih" selected>Putih</option><option value="kuning">Kuning</option></select>
+<p class="small">Mode tempel permanen memerlukan FFmpeg dengan dukungan libass. Subtitle dibuat tebal dengan latar gelap dan margin aman. Berlaku untuk ekspor ZIP.</p>
+<div class="subtitle-preview" id="subtitlePreview" data-position="bawah" aria-label="Pratinjau tampilan subtitle"><div class="subtitle-sample" id="subtitleSample">Contoh subtitle video agar mudah dibaca dan tidak terpotong.</div></div>
+<p class="small" id="subtitlePreviewNote">Pratinjau mengikuti pengaturan di atas. Tampilan akhir dapat sedikit berbeda sesuai resolusi video.</p>
+<div id="segments"></div>
+<button type="button" onclick="addSegment()">+ Tambah klip</button>
+<button id="batchBtn" type="button" onclick="processBatch()">Buat semua klip (ZIP)</button>
+<p class="small" id="batchStatus">Tambahkan waktu klip, lalu buat hasil ZIP.</p>
+<a id="batchDownload" hidden>Unduh semua klip (ZIP)</a>
+</div>
+
+<div class="card">
+<h3>3. Buat hook dan caption</h3>
+<p class="small">Gunakan hasil hook dan caption otomatis dari analisis subtitle di atas. Generator manual di bawah tetap tersedia jika ingin membuat variasi berdasarkan topik sendiri.</p>
+<textarea id="topic" rows="3" placeholder="Contoh: Tips sukses memulai usaha..."></textarea>
+<button onclick="makeHook()">Buat hook</button>
+<p id="hookResult"></p>
+<button onclick="copyHook()">Salin hook</button>
+<textarea id="caption" rows="3" placeholder="Caption video..."></textarea>
+<button onclick="copyCaption()">Salin caption</button>
+</div>
+
+<div class="card">
+<h3>4. Koneksi server</h3>
+<label class="field" for="apiUrl">Alamat API backend (diisi setelah server dipasang)</label>
+<input type="url" id="apiUrl" placeholder="https://alamat-server-kamu" autocomplete="url" inputmode="url">
+<p class="small">Alamat server disimpan hanya di browser HP ini agar tidak perlu dimasukkan ulang.</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" onclick="checkServer()" style="flex:1">Periksa koneksi server</button><button type="button" onclick="clearSavedApiUrl()" style="flex:1;background:#526078">Hapus alamat tersimpan</button></div>
+<p class="small" id="serverStatus">Backend belum dikonfigurasi.</p>
+</div>
+
+<div class="card">
+<h3>Catatan pengembangan</h3>
+<p class="notice">Pemotongan dan ekspor MP4 memakai FFmpeg di server. GitHub Pages hanya menampilkan aplikasi dan tidak menjalankan FFmpeg. Backend menyediakan klip tunggal, batch ZIP, subtitle SRT, dan saran momen berbasis heuristik subtitle. Transkripsi otomatis memerlukan paket Whisper opsional di server. Pencarian momen dengan AI semantik dan impor langsung dari tautan platform belum tersedia.</p>
+</div>
+
+<script>
+function updateSubtitlePreview(){
+ const preview=document.getElementById('subtitlePreview');
+ const sample=document.getElementById('subtitleSample');
+ const position=document.getElementById('subtitlePosition').value;
+ const size=Number(document.getElementById('subtitleFontSize').value);
+ const color=document.getElementById('subtitleColor').value;
+ preview.dataset.position=position;
+ sample.style.setProperty('--subtitle-size',String(size));
+ sample.style.color=color==='kuning'?'#ffff00':'#ffffff';
+ sample.textContent='Contoh subtitle video agar mudah dibaca dan tidak terpotong.';
+}
+['subtitleMode','subtitleFontSize','subtitlePosition','subtitleColor'].forEach(id=>{
+ document.getElementById(id).addEventListener('change',updateSubtitlePreview);
+});
+updateSubtitlePreview();
+
+const fileInput=document.getElementById('videoFile');
+const preview=document.getElementById('preview');
+const cropPreviewVideo=document.getElementById('cropPreviewVideo');
+const cropPreviewFrame=document.getElementById('cropPreviewFrame');
+function updateCropPreview(){
+ const ratio=document.getElementById('ratio').value.split(':').map(Number);
+ cropPreviewFrame.style.aspectRatio=ratio[0]+'/'+ratio[1];
+ cropPreviewFrame.dataset.position=document.getElementById('cropPosition').value;
+}
+document.getElementById('ratio').addEventListener('change',updateCropPreview);
+document.getElementById('cropPosition').addEventListener('change',updateCropPreview);
+updateCropPreview();
+let resultUrl=null, batchUrl=null, previewUrl=null, segmentCount=0, sourceDuration=null, generatedSubtitleFile=null;
+addSegment(0,30);
+fileInput.addEventListener('change',()=>{
+ const file=fileInput.files[0]; if(!file)return;
+ if(previewUrl)URL.revokeObjectURL(previewUrl);
+ previewUrl=URL.createObjectURL(file);
+ preview.src=previewUrl;
+ cropPreviewVideo.src=previewUrl;
+ sourceDuration=null;generatedSubtitleFile=null;
+ document.getElementById('contentPacks').innerHTML='';
+ document.getElementById('subtitleFile').value='';
+ document.getElementById('srtDownload').hidden=true;
+ document.getElementById('transcribeStatus').textContent='Video berubah. Buat ulang subtitle otomatis jika diperlukan.';
+ document.getElementById('durationInfo').textContent='Membaca durasi video...';
+ document.getElementById('fileInfo').textContent=file.name+' • '+(file.size/1024/1024).toFixed(1)+' MB';
+ preview.onloadedmetadata=()=>{sourceDuration=Number.isFinite(preview.duration)?preview.duration:null;document.getElementById('durationInfo').textContent=sourceDuration===null?'Durasi video tidak dapat dibaca.':'Durasi video: '+formatTime(sourceDuration)+' ('+sourceDuration.toFixed(1)+' detik).';};
+ document.getElementById('processStatus').textContent='Video dipilih. Atur waktu dan durasi klip.';
+ document.getElementById('downloadLink').hidden=true;
+ document.getElementById('batchDownload').hidden=true;
+ document.getElementById('batchStatus').textContent='Video berubah. Buat ulang klip untuk video yang baru dipilih.';
+ if(resultUrl){URL.revokeObjectURL(resultUrl);resultUrl=null;}
+ if(batchUrl){URL.revokeObjectURL(batchUrl);batchUrl=null;}
+});
+function formatTime(seconds){
+ if(!Number.isFinite(seconds))return '-';
+ const h=Math.floor(seconds/3600),m=Math.floor((seconds%3600)/60),s=Math.floor(seconds%60);
+ return h>0?String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'):String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+}
+function validateRange(start,duration){
+ if(sourceDuration===null)return true;
+ return start+duration<=sourceDuration+0.05;
+}
+const API_URL_STORAGE_KEY='clipper-ai-backend-url';
+const apiUrlInput=document.getElementById('apiUrl');
+try{const savedApiUrl=localStorage.getItem(API_URL_STORAGE_KEY);if(savedApiUrl)apiUrlInput.value=savedApiUrl;else if(["localhost","127.0.0.1"].includes(location.hostname))apiUrlInput.value=location.origin;}catch(e){}
+apiUrlInput.addEventListener('change',()=>{
+ const value=apiUrlInput.value.trim().replace(/\/$/,'');
+ try{if(value)localStorage.setItem(API_URL_STORAGE_KEY,value);else localStorage.removeItem(API_URL_STORAGE_KEY);}catch(e){}
+});
+function clearSavedApiUrl(){
+ apiUrlInput.value='';
+ try{localStorage.removeItem(API_URL_STORAGE_KEY);}catch(e){}
+ document.getElementById('serverStatus').textContent='Alamat server tersimpan sudah dihapus dari browser HP ini.';
+}
+function apiBase(){
+ const value=apiUrlInput.value.trim().replace(/\/$/,'');
+ try{if(value)localStorage.setItem(API_URL_STORAGE_KEY,value);else localStorage.removeItem(API_URL_STORAGE_KEY);}catch(e){}
+ return value;
+}
+async function checkServer(){
+ const base=apiBase(), status=document.getElementById('serverStatus');
+ if(!base){status.textContent='Masukkan alamat API setelah backend dipasang.';return;}
+ status.textContent='Memeriksa server...';
+ try{const r=await fetch(base+'/health');if(!r.ok)throw new Error('HTTP '+r.status);
+ const d=await r.json();status.textContent=d.status==='ok'?'Server terhubung. Ekspor: '+(d.video_render_ready?'siap':'belum siap')+'. Transkripsi otomatis: '+(d.transcription_package_ready?'paket terpasang':'paket belum dipasang')+'. Pencarian momen AI semantik: belum tersedia.':'Server merespons, tetapi status belum valid.';}
+ catch(e){status.textContent='Belum dapat terhubung: '+e.message+'. Pastikan server aktif dan CORS diizinkan.';}
+}
+async function processClip(){
+ const file=fileInput.files[0], base=apiBase(), status=document.getElementById('processStatus'), btn=document.getElementById('processBtn');
+ const start=Number(document.getElementById('start').value), duration=Number(document.getElementById('duration').value);
+ if(!file){alert('Pilih video terlebih dahulu.');return;}
+ if(!base){status.textContent='Server belum dipasang. Fitur ekspor belum dapat dijalankan.';return;}
+ if(!Number.isFinite(start)||start<0||!Number.isFinite(duration)||duration<900||duration>7200){alert('Durasi setiap klip minimal 15 menit dan maksimal 2 jam.');return;}
+ if(!validateRange(start,duration)){alert('Rentang klip melewati durasi video ('+formatTime(sourceDuration)+').');return;}
+ const data=new FormData();data.append('video',file);data.append('start_seconds',String(start));data.append('duration_seconds',String(duration));data.append('aspect_ratio',document.getElementById('ratio').value);data.append('crop_position',document.getElementById('cropPosition').value);
+ btn.disabled=true;status.textContent='Sedang mengunggah dan merender video. Jangan tutup halaman...';
+ try{
+  const response=await fetch(base+'/clips/process',{method:'POST',body:data});
+  if(!response.ok){let message='Server gagal memproses video.';try{const body=await response.json();message=body.detail||message;}catch(_){}throw new Error(message);}
+  const blob=await response.blob();if(resultUrl)URL.revokeObjectURL(resultUrl);
+  resultUrl=URL.createObjectURL(blob);
+  const link=document.getElementById('downloadLink');link.href=resultUrl;link.download='clipper-ai-hasil.mp4';link.hidden=false;
+  status.textContent='Selesai! MP4 berhasil dibuat. Tekan tautan Unduh hasil MP4.';
+  // Keep the original source preview and its duration metadata unchanged.
+ }catch(e){status.textContent='Belum berhasil: '+e.message;}
+ finally{btn.disabled=false;}
+}
+
+function addSegment(start=0,duration=900){
+ const container=document.getElementById('segments');
+ if(segmentCount>=20){alert('Maksimal 20 klip.');return;}
+ segmentCount++;
+ const row=document.createElement('div');
+ row.className='notice';row.style.margin='8px 0';
+ row.innerHTML='<strong>Klip '+segmentCount+'</strong><label class="field">Mulai (detik)</label><input type="number" class="seg-start" min="0" step="0.1" value="'+start+'"><label class="field">Durasi (detik, minimal 900 / 15 menit)</label><input type="number" class="seg-duration" min="900" max="7200" step="1" value="'+duration+'"><button type="button" class="remove-segment" style="background:#8b3d50">Hapus klip ini</button>';
+ row.querySelector('.remove-segment').addEventListener('click',()=>{row.remove();segmentCount--;renumberSegments();});
+ container.appendChild(row);
+ renumberSegments();
+}
+function autoSplitSegments(){
+ const count=Number(document.getElementById('autoCount').value);
+ const duration=Number(document.getElementById('autoDuration').value);
+ const status=document.getElementById('autoSplitStatus');
+ if(!Number.isInteger(count)||count<1||count>20){status.textContent='Jumlah klip harus 1 sampai 20.';return;}
+ if(!Number.isFinite(duration)||duration<900||duration>7200){status.textContent='Durasi setiap klip minimal 15 menit dan maksimal 2 jam.';return;}
+ const total=count*duration;
+ if(total>7200){status.textContent='Total durasi hasil maksimal 2 jam. Kurangi jumlah klip atau durasinya.';return;}
+ if(sourceDuration===null){status.textContent='Durasi video belum terbaca. Pilih video yang dapat diputar terlebih dahulu.';return;}
+ if(total>sourceDuration+0.05){status.textContent='Video hanya '+formatTime(sourceDuration)+'. Total pembagian yang diminta '+formatTime(total)+' terlalu panjang.';return;}
+ document.getElementById('segments').innerHTML='';
+ segmentCount=0;
+ for(let i=0;i<count;i++)addSegment(i*duration,duration);
+ status.textContent=count+' klip dibuat berurutan dari awal video. Total durasi: '+formatTime(total)+'. Kamu masih bisa mengubah waktu tiap klip secara manual.';
+}
+function autoSplitMaximum(){
+ const duration=Number(document.getElementById('autoDuration').value);
+ const status=document.getElementById('autoSplitStatus');
+ if(!Number.isFinite(duration)||duration<900||duration>7200){status.textContent='Durasi setiap klip minimal 15 menit dan maksimal 2 jam.';return;}
+ if(sourceDuration===null||!Number.isFinite(sourceDuration)||sourceDuration<=0){status.textContent='Pilih video yang durasinya dapat dibaca terlebih dahulu.';return;}
+ const usableDuration=Math.min(sourceDuration,7200);
+ const count=Math.min(20,Math.floor(usableDuration/duration),Math.floor(7200/duration));
+ if(count<1){status.textContent='Durasi video terlalu pendek untuk membuat klip.';return;}
+ document.getElementById('segments').innerHTML='';
+ segmentCount=0;
+ let createdDuration=0;
+ for(let i=0;i<count;i++){
+  const remaining=usableDuration-i*duration;
+  const clipDuration=Math.min(duration,remaining);
+  if(clipDuration<900)break;
+  addSegment(i*duration,Number(clipDuration.toFixed(2)));
+  createdDuration+=clipDuration;
+ }
+ status.textContent=segmentCount+' klip dibuat sebanyak mungkin berdasarkan durasi pilihan. Total hasil '+formatTime(createdDuration)+'. Batas saat ini 20 klip dan 2 jam total, dengan durasi minimal 15 menit per klip. Kamu bisa mengubah waktu tiap klip.';
+}
+function renumberSegments(){
+ document.querySelectorAll('#segments .notice').forEach((row,i)=>{row.querySelector('strong').textContent='Klip '+(i+1);});
+}
+async function processBatch(){
+ const file=fileInput.files[0],base=apiBase(),status=document.getElementById('batchStatus'),btn=document.getElementById('batchBtn');
+ const rows=[...document.querySelectorAll('#segments .notice')];
+ if(!file){alert('Pilih video terlebih dahulu.');return;}
+ if(!base){status.textContent='Server belum dipasang. Fitur ZIP belum dapat dijalankan.';return;}
+ if(rows.length<1||rows.length>20){alert('Tambahkan 1 sampai 20 klip.');return;}
+ const segments=rows.map(row=>({start_seconds:Number(row.querySelector('.seg-start').value),duration_seconds:Number(row.querySelector('.seg-duration').value)}));
+ if(segments.some(s=>!Number.isFinite(s.start_seconds)||s.start_seconds<0||!Number.isFinite(s.duration_seconds)||s.duration_seconds<900||s.duration_seconds>7200)){alert('Periksa waktu mulai dan durasi setiap klip.');return;}
+ if(segments.reduce((sum,s)=>sum+s.duration_seconds,0)>1800){alert('Total durasi hasil maksimal 2 jam.');return;}
+ if(sourceDuration!==null&&segments.some(s=>!validateRange(s.start_seconds,s.duration_seconds))){alert('Ada klip yang melewati durasi video ('+formatTime(sourceDuration)+'). Periksa waktu mulai dan durasinya.');return;}
+ const data=new FormData();data.append('video',file);data.append('segments_json',JSON.stringify(segments));data.append('aspect_ratio',document.getElementById('ratio').value);data.append('crop_position',document.getElementById('cropPosition').value);
+  const subtitleFile=document.getElementById('subtitleFile').files[0]||generatedSubtitleFile;
+ if(subtitleFile)data.append('subtitles',subtitleFile);
+ data.append('subtitle_mode',document.getElementById('subtitleMode').value);
+ data.append('subtitle_font_size',document.getElementById('subtitleFontSize').value);
+ data.append('subtitle_position',document.getElementById('subtitlePosition').value);
+ data.append('subtitle_color',document.getElementById('subtitleColor').value);
+ btn.disabled=true;status.textContent='Mengunggah video dan membuat '+segments.length+' klip. Proses dapat memerlukan waktu...';
+ try{
+  const response=await fetch(base+'/clips/batch',{method:'POST',body:data});
+  if(!response.ok){let message='Server gagal membuat klip.';try{const body=await response.json();message=body.detail||message;}catch(_){}throw new Error(message);}
+  const blob=await response.blob();if(batchUrl)URL.revokeObjectURL(batchUrl);
+  batchUrl=URL.createObjectURL(blob);
+  const link=document.getElementById('batchDownload');link.href=batchUrl;link.download='clipper-ai-semua-klip.zip';link.hidden=false;
+  status.textContent='Selesai! '+segments.length+' klip sudah dikemas dalam ZIP. Tekan tautan unduh.';
+ }catch(e){status.textContent='Belum berhasil: '+e.message;}
+ finally{btn.disabled=false;}
+}
+
+
+
+async function transcribeVideo(){
+ const video=fileInput.files[0],base=apiBase(),status=document.getElementById('transcribeStatus'),btn=document.getElementById('transcribeBtn');
+ if(!video){status.textContent='Pilih video terlebih dahulu.';return;}
+ if(!base){status.textContent='Server backend belum dipasang. Transkripsi belum dapat dijalankan dari situs.';return;}
+ btn.disabled=true;status.textContent='Mengunggah video dan membuat subtitle. Video panjang bisa membutuhkan waktu lama; jangan tutup halaman.';
+ try{
+  const data=new FormData();data.append('video',video);
+  const response=await fetch(base+'/clips/transcribe',{method:'POST',body:data});
+  if(!response.ok){let message='Server gagal membuat subtitle.';try{const body=await response.json();message=body.detail||message;}catch(_){}throw new Error(message);}
+  const result=await response.json();
+  generatedSubtitleFile=new File([result.srt],'clipper-ai-otomatis.srt',{type:'application/x-subrip'});
+  const url=URL.createObjectURL(new Blob([result.srt],{type:'application/x-subrip;charset=utf-8'}));
+  const link=document.getElementById('srtDownload');
+  if(link.dataset.url)URL.revokeObjectURL(link.dataset.url);
+  link.dataset.url=url;link.href=url;link.download='clipper-ai-otomatis.srt';link.hidden=false;
+  status.textContent='Selesai: '+result.segments+' baris subtitle dibuat. Model '+result.model+'. Periksa kembali hasil transkripsi sebelum dipakai.';
+  document.getElementById('suggestStatus').textContent='Subtitle otomatis siap. Kamu bisa langsung mencari momen menarik berdasarkan teks ini.';
+ }catch(e){status.textContent='Belum berhasil: '+e.message;}
+ finally{btn.disabled=false;}
+}
+
+async function suggestFromSubtitles(){
+ const file=document.getElementById('subtitleFile').files[0]||generatedSubtitleFile,base=apiBase(),status=document.getElementById('suggestStatus'),btn=document.getElementById('suggestBtn');
+ const duration=Number(document.getElementById('autoDuration').value),count=Number(document.getElementById('autoCount').value);
+ if(!file){status.textContent='Pilih file subtitle SRT terlebih dahulu.';return;}
+ if(!base){status.textContent='Server belum dipasang. Saran klip memerlukan backend aktif.';return;}
+ if(sourceDuration===null||!Number.isFinite(sourceDuration)){status.textContent='Pilih video terlebih dahulu agar durasinya terbaca.';return;}
+ if(!Number.isFinite(duration)||duration<=0||duration>600||!Number.isInteger(count)||count<1||count>20){status.textContent='Periksa jumlah klip dan durasi klip.';return;}
+ const data=new FormData();data.append('subtitles',file);data.append('video_duration',String(sourceDuration));data.append('clip_duration',String(duration));data.append('max_clips',String(count));
+ btn.disabled=true;status.textContent='Menganalisis teks subtitle untuk mencari bagian yang berpotensi menarik...';
+ try{
+  const response=await fetch(base+'/clips/suggest',{method:'POST',body:data});
+  if(!response.ok){let message='Tidak dapat menganalisis subtitle.';try{const body=await response.json();message=body.detail||message;}catch(_){}throw new Error(message);}
+  const result=await response.json();
+  renderContentPacks(result.suggestions);
+  document.getElementById('segments').innerHTML='';segmentCount=0;
+  result.suggestions.forEach(item=>addSegment(item.start_seconds,item.duration_seconds));
+  if(result.count===0){status.textContent='Belum ada bagian yang cukup kuat menurut pola dialog subtitle. Kamu bisa menambahkan klip secara manual.';}
+  else{
+   const reasons=[...new Set(result.suggestions.flatMap(item=>item.reasons||[]))].slice(0,4);
+   status.textContent=result.count+' saran klip dibuat. Pola yang ditemukan: '+(reasons.join(', ')||'kata kunci dan struktur kalimat')+'. Ini analisis heuristik subtitle, bukan AI; periksa isi dan waktunya sebelum ekspor.';
+  }
+ }catch(e){status.textContent='Belum berhasil: '+e.message;}
+ finally{btn.disabled=false;}
+}
+
+function renderContentPacks(suggestions){
+ const container=document.getElementById('contentPacks');
+ container.innerHTML='';
+ if(!suggestions||!suggestions.length)return;
+ const heading=document.createElement('h3');
+ heading.textContent='Hook dan caption berdasarkan isi setiap klip';
+ container.appendChild(heading);
+ suggestions.forEach((item,index)=>{
+  const pack=item.content||{};
+  const card=document.createElement('div');
+  card.className='notice';card.style.margin='10px 0';
+  const title=document.createElement('strong');title.textContent='Klip '+(index+1)+' · '+formatTime(item.start_seconds);card.appendChild(title);
+  const hookLabel=document.createElement('p');hookLabel.textContent='HOOK';hookLabel.style.fontWeight='bold';card.appendChild(hookLabel);
+  const hook=document.createElement('p');hook.textContent=pack.hook||item.preview||'Belum tersedia';card.appendChild(hook);
+  const captionLabel=document.createElement('p');captionLabel.textContent='CAPTION';captionLabel.style.fontWeight='bold';card.appendChild(captionLabel);
+  const caption=document.createElement('p');caption.textContent=pack.caption||item.preview||'';card.appendChild(caption);
+  const tagsLabel=document.createElement('p');tagsLabel.textContent='HASHTAG';tagsLabel.style.fontWeight='bold';card.appendChild(tagsLabel);
+  const tags=document.createElement('p');tags.textContent=(pack.hashtags||[]).join(' ');card.appendChild(tags);
+  const note=document.createElement('p');note.className='small';note.textContent=pack.note||'Periksa kembali sebelum dipublikasikan.';card.appendChild(note);
+  const copyButton=document.createElement('button');copyButton.type='button';copyButton.textContent='Salin hook + caption + hashtag';
+  copyButton.addEventListener('click',()=>copyText('HOOK: '+(pack.hook||'')+'\\n\\nCAPTION: '+(pack.caption||'')+'\\n\\n'+(pack.hashtags||[]).join(' ')));
+  card.appendChild(copyButton);
+  container.appendChild(card);
+ });
+}
+
+function makeHook(){
+ const topic=document.getElementById('topic').value.trim();if(!topic){alert('Masukkan topik video terlebih dahulu.');return;}
+ const hooks=['Jangan lewatkan hal penting tentang '+topic+'!','Ternyata ini yang perlu kamu tahu tentang '+topic+'!','Simak sampai selesai, ini penting: '+topic+'!','Banyak orang belum tahu fakta tentang '+topic+'!'];
+ const result=hooks[Math.floor(Math.random()*hooks.length)];
+ document.getElementById('hookResult').textContent=result;
+ document.getElementById('caption').value=result+'\n\n#TikTok #Reels #Shorts';
+}
+function copyText(value){if(!value){alert('Belum ada teks untuk disalin.');return;}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(value).then(()=>alert('Berhasil disalin.')).catch(()=>alert('Tidak dapat menyalin otomatis.'));}else{alert('Fitur salin tidak tersedia di browser ini.');}}
+function copyHook(){copyText(document.getElementById('hookResult').textContent);}
+function copyCaption(){copyText(document.getElementById('caption').value);}
+
+// Installable app shell for Android and supported browsers.
+let deferredInstallPrompt = null;
+const installButton = document.getElementById('installButton');
+const installStatus = document.getElementById('installStatus');
+window.addEventListener('beforeinstallprompt', (event) => {
+ event.preventDefault();
+ deferredInstallPrompt = event;
+ installButton.hidden = false;
+ installStatus.textContent = 'Clipper AI siap dipasang ke layar utama HP.';
+});
+window.addEventListener('appinstalled', () => {
+ deferredInstallPrompt = null;
+ installButton.hidden = true;
+ installStatus.textContent = 'Clipper AI berhasil dipasang.';
+});
+async function installClipper(){
+ if(deferredInstallPrompt){
+  deferredInstallPrompt.prompt();
+  const choice = await deferredInstallPrompt.userChoice;
+  installStatus.textContent = choice.outcome === 'accepted' ? 'Permintaan pemasangan diterima.' : 'Pemasangan dibatalkan. Kamu bisa memasang lagi nanti.';
+  deferredInstallPrompt = null;
+  return;
+ }
+ installStatus.textContent = 'Di Chrome Android: tekan menu ⋮, lalu pilih Tambahkan ke layar utama atau Instal aplikasi. Jika pilihan belum muncul, buka situs melalui Chrome dan pastikan koneksi internet aktif.';
+}
+if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
+ window.addEventListener('load', () => {
+  navigator.serviceWorker.register('./sw.js').catch(() => {
+   installStatus.textContent = 'Mode pemasangan belum aktif di browser ini. Kamu tetap bisa membuka Clipper AI melalui situs.';
+  });
+ });
+}
+</script>
+</body>
+</html>
