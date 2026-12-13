@@ -3,6 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<meta name="description" content="Studio kliping video Clipper AI. Atur potongan, format, dan subtitle video.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
 <title>Clipper AI</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101827;color:#fff;font-family:Arial,sans-serif;padding:16px}
@@ -26,7 +30,7 @@ a{color:#55d6be}
 </style>
 </head>
 <body>
-<header><h1>✂ CLIPPER AI</h1><p class="small">Studio kliping video</p></header>
+<header><h1>✂ CLIPPER AI</h1><p class="small">Studio kliping video</p><button type="button" id="installButton" onclick="installClipper()">Pasang di HP</button><p class="small" id="installStatus">Aplikasi bisa dipasang dari browser Android yang mendukung.</p></header>
 
 <div class="card">
 <h3>1. Pilih video</h3>
@@ -375,6 +379,39 @@ function makeHook(){
 function copyText(value){if(!value){alert('Belum ada teks untuk disalin.');return;}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(value).then(()=>alert('Berhasil disalin.')).catch(()=>alert('Tidak dapat menyalin otomatis.'));}else{alert('Fitur salin tidak tersedia di browser ini.');}}
 function copyHook(){copyText(document.getElementById('hookResult').textContent);}
 function copyCaption(){copyText(document.getElementById('caption').value);}
+
+// Installable app shell for Android and supported browsers.
+let deferredInstallPrompt = null;
+const installButton = document.getElementById('installButton');
+const installStatus = document.getElementById('installStatus');
+window.addEventListener('beforeinstallprompt', (event) => {
+ event.preventDefault();
+ deferredInstallPrompt = event;
+ installButton.hidden = false;
+ installStatus.textContent = 'Clipper AI siap dipasang ke layar utama HP.';
+});
+window.addEventListener('appinstalled', () => {
+ deferredInstallPrompt = null;
+ installButton.hidden = true;
+ installStatus.textContent = 'Clipper AI berhasil dipasang.';
+});
+async function installClipper(){
+ if(deferredInstallPrompt){
+  deferredInstallPrompt.prompt();
+  const choice = await deferredInstallPrompt.userChoice;
+  installStatus.textContent = choice.outcome === 'accepted' ? 'Permintaan pemasangan diterima.' : 'Pemasangan dibatalkan. Kamu bisa memasang lagi nanti.';
+  deferredInstallPrompt = null;
+  return;
+ }
+ installStatus.textContent = 'Di Chrome Android: tekan menu ⋮, lalu pilih Tambahkan ke layar utama atau Instal aplikasi. Jika pilihan belum muncul, buka situs melalui Chrome dan pastikan koneksi internet aktif.';
+}
+if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
+ window.addEventListener('load', () => {
+  navigator.serviceWorker.register('./sw.js').catch(() => {
+   installStatus.textContent = 'Mode pemasangan belum aktif di browser ini. Kamu tetap bisa membuka Clipper AI melalui situs.';
+  });
+ });
+}
 </script>
 </body>
 </html>
