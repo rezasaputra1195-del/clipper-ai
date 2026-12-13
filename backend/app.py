@@ -243,7 +243,7 @@ def write_styled_ass(source_srt: str, destination: Path, clip_start: float,
         if relative_end <= relative_start:
             continue
         safe_text = text.replace("{", chr(92) + "{").replace("}", chr(92) + "}")
-        wrapped = (chr(92) + "N").join(textwrap.wrap(safe_text, width=34, break_long_words=False)[:3])
+        wrapped = (chr(92) + "N").join(textwrap.wrap(safe_text, width=30, break_long_words=True, break_on_hyphens=False))
         lines.append(f"Dialogue: 0,{ass_timestamp(relative_start)},{ass_timestamp(relative_end)},Default,,0,0,0,,{wrapped}")
     destination.write_text(chr(10).join(lines) + chr(10), encoding="utf-8")
 
