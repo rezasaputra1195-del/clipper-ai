@@ -24,7 +24,7 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html _site/index.html
-          cp README.md _site/README.md
+          cp manifest.webmanifest icon.svg sw.js _site/
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
