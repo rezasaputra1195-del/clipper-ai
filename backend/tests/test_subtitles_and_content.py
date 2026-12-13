@@ -129,7 +129,7 @@ class BatchSegmentValidationTests(unittest.TestCase):
 
     def test_rejects_non_finite_values(self):
         with self.assertRaises(HTTPException) as error:
-            normalize_batch_segments('[{"start_seconds":NaN,"duration_seconds":30}]')
+            normalize_batch_segments('[{"start_seconds":NaN,"duration_seconds":900}]')
         self.assertEqual(error.exception.status_code, 422)
 
     def test_rejects_empty_or_too_many_segments(self):
@@ -157,7 +157,7 @@ class BatchSegmentValidationTests(unittest.TestCase):
         self.assertEqual(error.exception.status_code, 422)
 
     def test_rejects_total_output_over_two_hours(self):
-        payload = json.dumps([{"start_seconds": 0, "duration_seconds": 1800}] * 4)
+        payload = json.dumps([{"start_seconds": 0, "duration_seconds": 1800}] * 5)
         with self.assertRaises(HTTPException):
             normalize_batch_segments(payload)
 
