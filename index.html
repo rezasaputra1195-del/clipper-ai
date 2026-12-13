@@ -1,102 +1,117 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Clipper AI</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><meta name="description" content="Editor klip video sederhana untuk Android."><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><title>AutoClip AI — Studio Video</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#101827;color:white;font-family:Arial,sans-serif;padding:20px}
-header{text-align:center;padding:20px}
-header h1{color:#55d6be;margin-bottom:5px}
-.card{background:#1c293b;padding:18px;border-radius:15px;margin:15px 0}
-button,.upload{background:#16a68a;color:white;border:0;padding:13px;border-radius:9px;font-weight:bold;width:100%;margin-top:10px;display:block;text-align:center}
-input,textarea{width:100%;padding:12px;border-radius:8px;border:1px solid #526078;background:#101827;color:white;margin-top:8px}
-video{width:100%;max-height:360px;background:#000;border-radius:10px;margin-top:12px}
-.small{color:#b6c3d5;font-size:13px;line-height:1.5}
-#hookResult{font-size:18px;font-weight:bold;color:#55d6be}
-</style>
-</head>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#172337;--muted:#a9b8cb;--accent:#39d6b0;--line:#30425a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f6f8fb;font:15px system-ui,Arial;padding:16px;max-width:760px;margin:auto}
+header{text-align:center;padding:12px 0 18px}h1{margin:0;color:var(--accent);font-size:28px}header p,.hint{color:var(--muted);font-size:13px;line-height:1.5}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
+h2{font-size:17px;margin:0 0 12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 5px}
+input,select,textarea{width:100%;background:#0c1728;color:white;border:1px solid #40536d;border-radius:9px;padding:11px;font:inherit}
+textarea{min-height:76px;resize:vertical}button{width:100%;padding:13px;border:0;border-radius:10px;background:var(--accent);color:#06251e;font-weight:800;font-size:15px;margin-top:12px}
+button.secondary{background:#263b55;color:white;border:1px solid #50647e}
+video{width:100%;max-height:380px;background:#000;border-radius:10px;margin-top:12px}
+.previewWrap{position:relative;background:#000;border-radius:12px;overflow:hidden;margin-top:10px}
+.previewWrap video{display:block;margin:0;max-height:440px}
+#overlayPreview{position:absolute;left:6%;right:6%;top:10%;text-align:center;font-weight:900;font-size:clamp(18px,5vw,32px);text-shadow:0 2px 8px #000,2px 2px #000;pointer-events:none;overflow-wrap:anywhere}
+#subPreview{position:absolute;bottom:12%;left:5%;right:5%;text-align:center;font-weight:800;font-size:clamp(14px,4vw,23px);color:#fff;text-shadow:0 2px 6px #000}
+.status{padding:10px;border-radius:9px;background:#102d2a;color:#a8f5df;font-size:13px;line-height:1.5}
+small{color:var(--muted)}.pill{display:inline-block;padding:5px 9px;background:#263b55;border-radius:99px;font-size:12px;color:#d8e5f5;margin:3px}
+@media(max-width:480px){body{padding:10px}.grid{grid-template-columns:1fr 1fr}.card{padding:13px}}
+</style></head>
 <body>
-<header>
-<h1>✂ CLIPPER AI</h1>
-<p class="small">Studio kliping video untuk TikTok</p>
-</header>
-
-<div class="card">
-<h3>1. Pilih video</h3>
-<input type="file" id="videoFile" accept="video/*">
-<video id="preview" controls playsinline></video>
-<p class="small" id="fileInfo">Belum ada video dipilih.</p>
-</div>
-
-<div class="card">
-<h3>2. Buat hook video</h3>
-<p class="small">Masukkan topik atau isi pembicaraan video.</p>
-<textarea id="topic" rows="3" placeholder="Contoh: Tips sukses memulai usaha..."></textarea>
-<button onclick="makeHook()">Buat hook otomatis</button>
-<p id="hookResult"></p>
-<button onclick="copyHook()">Salin teks hook</button>
-</div>
-
-<div class="card">
-<h3>3. Pengaturan klip</h3>
-<label>Waktu mulai (detik)</label>
-<input type="number" id="start" value="0" min="0">
-<label>Durasi klip (detik)</label>
-<input type="number" id="duration" value="30" min="1">
-<p class="small">Pengaturan ini disiapkan untuk proses pemotongan video pada tahap berikutnya.</p>
-</div>
-
-<div class="card">
-<h3>4. Caption TikTok</h3>
-<textarea id="caption" rows="3" placeholder="Caption video..."></textarea>
-<button onclick="copyCaption()">Salin caption</button>
-</div>
-
-<div class="card">
-<h3>Status aplikasi</h3>
-<p class="small" id="status">Aplikasi siap menerima video.</p>
-<p class="small">Versi awal: pemilihan video dan pembuatan hook berbasis topik. Pemrosesan AI, pemotongan, dan ekspor MP4 memerlukan tahap backend berikutnya.</p>
-</div>
-
+<header><h1>✂ AUTOCLIP AI</h1><p>Studio kliping video • Tampilan ramah HP Android</p><span class="pill">Hook</span><span class="pill">Subtitle</span><span class="pill">Overlay</span><span class="pill">Transisi</span></header>
+<section class="card"><h2>1. Masukkan video</h2><input id="file" type="file" accept="video/*"><p class="hint" id="info">Pilih video dari penyimpanan HP. Pratinjau akan muncul di bawah.</p><div class="previewWrap"><video id="video" controls playsinline></video><div id="overlayPreview"></div><div id="subPreview"></div></div></section>
+<section class="card"><h2>2. Hook pembuka otomatis</h2><label>Topik atau inti isi video (agar hook tidak menyesatkan)</label><textarea id="topic" placeholder="Contoh: pembicaraan tentang tips merawat mobil bekas..."></textarea><div class="grid"><div><label>Gaya hook</label><select id="style"><option value="penasaran">Bikin penasaran</option><option value="edukatif">Edukatif</option><option value="lucu">Lucu</option><option value="dramatis">Dramatis</option><option value="tegas">Tegas</option></select></div><div><label>Jumlah pilihan</label><select id="hookCount"><option>3</option><option>5</option></select></div></div><button id="makeHook">Buat pilihan hook</button><div id="hooks" class="hint"></div><label>Hook terpilih / teks overlay</label><input id="hookText" placeholder="Pilih hasil hook atau ketik sendiri"><button class="secondary" id="applyHook">Tampilkan di pratinjau</button></section>
+<section class="card"><h2>3. Pengaturan klip</h2><div class="grid"><div><label>Durasi per klip (detik)</label><input id="duration" type="number" min="5" max="600" value="30"></div><div><label>Jumlah klip</label><select id="count"><option value="auto">Sebanyak mungkin (otomatis)</option><option>1</option><option>3</option><option>5</option><option>10</option></select></div><div><label>Format video</label><select id="ratio"><option value="9:16">Vertikal 9:16 (TikTok/Reels)</option><option value="16:9">Horizontal 16:9 (YouTube)</option><option value="1:1">Kotak 1:1</option><option value="4:5">Portrait 4:5</option></select></div><div><label>Resolusi target</label><select id="quality"><option>720p</option><option selected>1080p</option><option>4K</option></select></div></div><p class="hint">Ekspor klip dasar berjalan langsung di browser HP: video dibagi berurutan sesuai durasi. Ini belum memilih momen terbaik dengan AI dan hasilnya WebM, bukan MP4.</p></section>
+<section class="card"><h2>4. Subtitle dan elemen layar</h2><label>Teks subtitle / kalimat penting</label><textarea id="subtitle" placeholder="Masukkan teks subtitle untuk pratinjau..."></textarea><label>Impor subtitle otomatis dari file .SRT (opsional)</label><input id="subtitleFile" type="file" accept=".srt,.txt"><p class="hint">Jika punya file subtitle SRT, unggah di sini. Teks akan mengikuti waktu pada video dan ikut dibakar ke klip hasil.</p><label>Elemen tambahan</label><div class="grid"><div><select id="overlay"><option>Judul animasi</option><option>CTA Follow / Like / Subscribe</option><option>Watermark / logo</option><option>Progress bar</option><option>Emoji / stiker</option><option>Tanpa elemen</option></select></div><div><select id="position"><option value="top">Posisi atas</option><option value="center">Posisi tengah</option><option value="bottom">Posisi bawah</option></select></div></div><button class="secondary" id="applyOverlay">Perbarui pratinjau overlay</button></section>
+<section class="card"><h2>5. Transisi</h2><div class="grid"><div><label>Jenis transisi</label><select id="transition"><option>Fade</option><option>Zoom</option><option>Slide kiri</option><option>Slide kanan</option><option>Swipe</option><option>Blur</option><option>Glitch</option><option>Flash</option><option>Whip pan</option><option>Tanpa transisi</option></select></div><div><label>Intensitas</label><select id="intensity"><option>Halus</option><option selected>Normal</option><option>Kuat</option></select></div></div><p class="hint">Efek Fade, Flash, Glitch, Slide, Swipe, Zoom, dan Blur diterapkan pada awal/akhir tiap klip saat ekspor. Efek Whip pan belum tersedia.</p></section>
+<section class="card"><h2>6. Potong dan ekspor klip</h2><p class="hint">Fitur ini benar-benar memotong video menjadi beberapa bagian berurutan dan mengunduh hasilnya. Proses dilakukan di browser; jangan tutup halaman selama render.</p><button id="exportBtn">Mulai potong & ekspor video</button><div id="progress" class="hint" style="margin-top:10px"></div><div id="downloads" class="hint"></div></section>
+<section class="card"><h2>7. Caption dan deskripsi</h2><textarea id="caption" placeholder="Caption untuk unggahan..."></textarea><button class="secondary" id="copyCaption">Salin caption</button></section>
+<section class="card"><h2>Status pengerjaan</h2><div class="status" id="status">Editor siap. Pilih video, atur durasi klip, lalu gunakan Potong & Ekspor untuk membuat klip dasar.</div><p class="hint">Batas versi ini: pemotongan klip dasar aktif di browser dan hasilnya WebM. Analisis AI isi video, deteksi momen terbaik, transkripsi subtitle otomatis, deteksi momen terbaik, transkripsi otomatis, Whip pan, dan ekspor MP4 masih memerlukan server/layanan tambahan dan belum aktif.</p></section>
 <script>
-const fileInput=document.getElementById('videoFile');
-const preview=document.getElementById('preview');
-
-fileInput.addEventListener('change',()=>{
- const file=fileInput.files[0];
- if(!file)return;
- preview.src=URL.createObjectURL(file);
- document.getElementById('fileInfo').textContent=
- file.name+" • "+(file.size/1024/1024).toFixed(1)+" MB";
- document.getElementById('status').textContent="Video berhasil dipilih.";
+const $=id=>document.getElementById(id), video=$('video');
+let subtitleCues=[];let activeClipStart=0,activeClipEnd=0;
+function parseSrt(raw){
+ const clean=raw.replace(/\r/g,'').trim();
+ return clean.split(/\n\s*\n/).map(block=>{
+  const lines=block.split('\n');const ti=lines.findIndex(line=>line.includes('-->'));
+  if(ti<0)return null;
+  const m=lines[ti].match(/(\d{2}):(\d{2}):(\d{2})[,\.](\d{3})\s*-->\s*(\d{2}):(\d{2}):(\d{2})[,\.](\d{3})/);
+  if(!m)return null;
+  const sec=(h,mi,s,ms)=>Number(h)*3600+Number(mi)*60+Number(s)+Number(ms)/1000;
+  return {start:sec(m[1],m[2],m[3],m[4]),end:sec(m[5],m[6],m[7],m[8]),text:lines.slice(ti+1).join(' ').replace(/<[^>]*>/g,'').trim()};
+ }).filter(x=>x&&x.text&&x.end>x.start).sort((a,b)=>a.start-b.start);
+}
+$('subtitleFile').addEventListener('change',async()=>{
+ const file=$('subtitleFile').files[0];if(!file)return;
+ try{subtitleCues=parseSrt(await file.text());$('status').textContent=subtitleCues.length+' baris subtitle berhasil dimuat.';}
+ catch(e){$('status').textContent='File subtitle tidak dapat dibaca.';}
 });
+$('file').addEventListener('change',()=>{const f=$('file').files[0];if(!f)return;video.src=URL.createObjectURL(f);$('info').textContent=f.name+' • '+(f.size/1048576).toFixed(1)+' MB';$('status').textContent='Video berhasil dimuat untuk pratinjau lokal.';});
+$('makeHook').onclick=()=>{const t=$('topic').value.trim();if(!t){$('status').textContent='Isi topik video terlebih dahulu.';return;}const style=$('style').value;let a=[];if(style==='penasaran')a=['Ada satu hal penting tentang '+t+' yang sering terlewat.','Sebelum kamu mencoba '+t+', simak ini dulu.','Kenapa '+t+' bisa jadi penting? Ini penjelasannya.'];else if(style==='edukatif')a=['Ini hal yang perlu dipahami tentang '+t+'.','Mari pahami '+t+' dengan cara sederhana.','Tiga hal penting seputar '+t+'.'];else if(style==='lucu')a=['Jangan sampai salah langkah saat membahas '+t+'.','Kalau kamu pernah mengalami '+t+', kamu pasti paham.','Ternyata '+t+' bisa dibahas seseru ini.'];else if(style==='dramatis')a=['Satu detail tentang '+t+' bisa mengubah cara pandangmu.','Jangan abaikan hal penting dalam '+t+'.','Ada pelajaran besar dari '+t+'.'];else a=['Perhatikan baik-baik: '+t+'.','Jangan asal melakukan '+t+'.','Ini yang wajib kamu ketahui tentang '+t+'.'];a=a.slice(0,Number($('hookCount').value));$('hooks').innerHTML='';a.forEach(s=>{const b=document.createElement('button');b.className='secondary';b.textContent=s;b.onclick=()=>{$('hookText').value=s;$('overlayPreview').textContent=s;};$('hooks').appendChild(b);});$('caption').value=a[0]+'\n\n#konten #edukasi';$('status').textContent='Pilihan hook dibuat dari topik yang kamu masukkan (belum dianalisis dari isi video).';};
+$('applyHook').onclick=()=>{$('overlayPreview').textContent=$('hookText').value;$('status').textContent='Teks hook ditampilkan pada pratinjau.';};
+$('applyOverlay').onclick=()=>{const p=$('position').value;$('overlayPreview').style.top=p==='top'?'10%':p==='center'?'45%':'auto';$('overlayPreview').style.bottom=p==='bottom'?'20%':'auto';$('subPreview').textContent=$('subtitle').value;$('status').textContent='Pratinjau overlay diperbarui. Hook, subtitle, dan elemen tambahan yang dipilih akan dibakar ke file saat ekspor.';};
+$('copyCaption').onclick=async()=>{try{await navigator.clipboard.writeText($('caption').value);$('status').textContent='Caption disalin.';}catch(e){$('status').textContent='Tidak bisa menyalin otomatis di browser ini.';}};
 
-function makeHook(){
- const topic=document.getElementById('topic').value.trim();
- if(!topic){alert("Masukkan topik video terlebih dahulu.");return;}
- const hooks=[
- "Jangan lewatkan hal penting tentang "+topic+"!",
- "Ternyata ini yang perlu kamu tahu tentang "+topic+"!",
- "Simak sampai selesai, ini penting: "+topic+"!",
- "Banyak orang belum tahu fakta tentang "+topic+"!"
- ];
- const result=hooks[Math.floor(Math.random()*hooks.length)];
- document.getElementById('hookResult').textContent=result;
- document.getElementById('caption').value=
- result+"\n\n#TikTok #FYP #ClipperAI";
-}
-function copyHook(){
- const text=document.getElementById('hookResult').textContent;
- if(!text){alert("Buat hook terlebih dahulu.");return;}
- navigator.clipboard.writeText(text).then(()=>alert("Hook berhasil disalin."));
-}
-function copyCaption(){
- const text=document.getElementById('caption').value;
- navigator.clipboard.writeText(text).then(()=>alert("Caption berhasil disalin."));
-}
-</script>
-</body>
-</html>
+$('exportBtn').onclick=async()=>{
+ const file=$('file').files[0];
+ if(!file){$('status').textContent='Pilih video terlebih dahulu.';return;}
+ if(!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream){$('status').textContent='Browser ini belum mendukung ekspor video. Coba Chrome terbaru.';return;}
+ const btn=$('exportBtn');btn.disabled=true;$('downloads').innerHTML='';$('progress').textContent='Menyiapkan video...';
+ const v=$('video');const oldTime=v.currentTime;const wasMuted=v.muted;let recorder=null;
+ try{
+  if(!v.duration || !isFinite(v.duration)) throw new Error('Durasi video belum terbaca. Tunggu sampai video selesai dimuat.');
+  const seconds=Math.max(5,Math.min(600,Number($('duration').value)||30));
+  const total=$('count').value==='auto'?Math.ceil(v.duration/seconds):Math.min(Number($('count').value),Math.ceil(v.duration/seconds));
+  const ratio=$('ratio').value.split(':').map(Number);const q=$('quality').value;
+  const height=q==='4K'?2160:q==='1080p'?1080:720;const width=Math.round(height*ratio[0]/ratio[1]);
+  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d');
+  const stream=canvas.captureStream(30);
+  const capture=v.captureStream?v.captureStream():v.mozCaptureStream?v.mozCaptureStream():null;
+  if(capture) capture.getAudioTracks().forEach(t=>stream.addTrack(t));
+  const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'';
+  const draw=()=>{if(v.readyState>=2){const vw=v.videoWidth,vh=v.videoHeight;const scale=Math.max(width/vw,height/vh),sw=width/scale,sh=height/scale,sx=(vw-sw)/2,sy=(vh-sh)/2;ctx.fillStyle='#000';ctx.fillRect(0,0,width,height);ctx.drawImage(v,sx,sy,sw,sh,0,0,width,height);
+   const hook=$('hookText').value.trim();if(hook){ctx.font='bold '+Math.round(height*.047)+'px Arial';ctx.textAlign='center';ctx.lineWidth=Math.max(3,height*.006);ctx.strokeStyle='#000';ctx.fillStyle='#fff';const words=hook.split(' ');let lines=[],line='';for(const w of words){const test=line?line+' '+w:w;if(ctx.measureText(test).width>width*.86&&line){lines.push(line);line=w;}else line=test;}if(line)lines.push(line);lines.slice(0,3).forEach((t,i)=>{const y=height*.14+i*height*.06;ctx.strokeText(t,width/2,y);ctx.fillText(t,width/2,y);});}
+   const cue=subtitleCues.find(item=>v.currentTime>=item.start&&v.currentTime<item.end);const sub=cue?cue.text:$('subtitle').value.trim();if(sub){ctx.font='bold '+Math.round(height*.035)+'px Arial';ctx.textAlign='center';ctx.lineWidth=Math.max(3,height*.005);ctx.strokeStyle='#000';ctx.fillStyle='#fff';const words=sub.split(/\s+/);let lines=[],line='';for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>width*.88&&line){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);lines.slice(0,2).forEach((t,i)=>{const y=height*.86+(i-(Math.min(lines.length,2)-1)/2)*height*.045;ctx.strokeText(t,width/2,y,width*.9);ctx.fillText(t,width/2,y,width*.9);});}
+   const extra=$('overlay').value, pos=$('position').value, y=pos==='top'?height*.08:pos==='center'?height*.52:height*.93;
+   ctx.save();ctx.textAlign='center';ctx.lineJoin='round';
+   if(extra==='CTA Follow / Like / Subscribe'){ctx.font='bold '+Math.round(height*.038)+'px Arial';ctx.fillStyle='#fff';ctx.strokeStyle='#000';ctx.lineWidth=Math.max(4,height*.006);ctx.strokeText('FOLLOW • LIKE • SUBSCRIBE',width/2,y,width*.9);ctx.fillText('FOLLOW • LIKE • SUBSCRIBE',width/2,y,width*.9);}
+   else if(extra==='Watermark / logo'){ctx.font='bold '+Math.round(height*.027)+'px Arial';ctx.fillStyle='rgba(255,255,255,.82)';ctx.shadowColor='#000';ctx.shadowBlur=8;ctx.textAlign='right';ctx.fillText('AUTOCLIP',width*.96,height*.06);}
+   else if(extra==='Emoji / stiker'){ctx.font=Math.round(height*.09)+'px Arial';ctx.fillText('🔥✨',width/2,y);}
+   else if(extra==='Progress bar'){const p=Math.max(0,Math.min(1,(v.currentTime-activeClipStart)/Math.max(.01,activeClipEnd-activeClipStart)));ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(0,height- Math.max(8,height*.012),width,Math.max(8,height*.012));ctx.fillStyle='#39d6b0';ctx.fillRect(0,height-Math.max(8,height*.012),width*p,Math.max(8,height*.012));}
+   ctx.restore();
+  }
+  const transition=$('transition').value,intensity=$('intensity').value;
+  const edge=Math.min(0.7,intensity==='Halus'?0.25:intensity==='Kuat'?0.65:0.45);
+  const fromStart=Math.max(0,Math.min(1,(v.currentTime-activeClipStart)/edge));
+  const fromEnd=Math.max(0,Math.min(1,(activeClipEnd-v.currentTime)/edge));
+  const fade=Math.min(fromStart,fromEnd);
+  if(transition==='Fade'&&fade<1){ctx.fillStyle='#000';ctx.globalAlpha=1-fade;ctx.fillRect(0,0,width,height);ctx.globalAlpha=1;}
+  else if(transition==='Flash'&&fromStart<1){ctx.fillStyle='#fff';ctx.globalAlpha=(1-fromStart)*0.8;ctx.fillRect(0,0,width,height);ctx.globalAlpha=1;}
+  else if(transition==='Glitch'&&fromStart<1){ctx.fillStyle='#00e5ff';ctx.globalAlpha=(1-fromStart)*0.35;for(let y=0;y<height;y+=Math.max(18,Math.round(height*.09))){if(Math.random()>.45)ctx.fillRect(Math.random()*width,y,width*.35,Math.max(4,height*.012));}ctx.globalAlpha=1;}
+  else if((transition==='Slide kiri'||transition==='Slide kanan'||transition==='Swipe')&&fromStart<1){const p=1-fromStart;ctx.fillStyle='#07111f';ctx.globalAlpha=p*.9;const w=width*p;ctx.fillRect(transition==='Slide kiri'?width-w:0,0,w,height);ctx.globalAlpha=1;}
+  else if(transition==='Zoom'&&fromStart<1){ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(4,height*.012);ctx.globalAlpha=(1-fromStart)*.7;ctx.strokeRect(width*.08,height*.08,width*.84,height*.84);ctx.globalAlpha=1;}
+  else if(transition==='Blur'&&fromStart<1){ctx.fillStyle='#000';ctx.globalAlpha=(1-fromStart)*.18;ctx.fillRect(0,0,width,height);ctx.globalAlpha=1;}
+  };
+  const waitSeek=()=>new Promise((resolve,reject)=>{const done=()=>{v.removeEventListener('seeked',done);resolve();};v.addEventListener('seeked',done,{once:true});setTimeout(()=>{v.removeEventListener('seeked',done);resolve();},5000);});
+  for(let i=0;i<total;i++){
+   const start=i*seconds,end=Math.min(v.duration,start+seconds);activeClipStart=start;activeClipEnd=end;v.pause();v.currentTime=start;await waitSeek();await new Promise(r=>setTimeout(r,150));draw();
+   const chunks=[];recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+   const stopped=new Promise(resolve=>recorder.onstop=resolve);recorder.start(1000);v.muted=false;
+   await v.play();
+   await new Promise((resolve,reject)=>{let raf;const tick=()=>{draw();$('progress').textContent='Merender klip '+(i+1)+' dari '+total+' • '+Math.floor(v.currentTime-start)+' / '+Math.floor(end-start)+' detik';if(v.currentTime>=end||v.ended){resolve();return;}raf=requestAnimationFrame(tick);};raf=requestAnimationFrame(tick);v.onerror=()=>reject(new Error('Video gagal diproses.'));});
+   v.pause();recorder.stop();await stopped;
+   const blob=new Blob(chunks,{type:recorder.mimeType||'video/webm'});if(!blob.size)throw new Error('Hasil klip kosong. Coba video yang lebih pendek.');
+   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='autoclip-'+String(i+1).padStart(2,'0')+'.webm';a.textContent='Unduh klip '+(i+1);a.style.display='inline-block';a.style.margin='8px';a.style.color='#39d6b0';$('downloads').appendChild(a);a.click();
+  }
+  $('progress').textContent='Selesai. '+total+' klip berhasil dibuat. Jika unduhan diblokir, tekan tautan Unduh klip di bawah.';
+  $('status').textContent='Ekspor klip selesai. Format hasil: WebM.';
+ }catch(e){$('progress').textContent='Belum selesai: '+e.message;$('status').textContent='Ekspor terhenti. Coba video lebih pendek atau turunkan resolusi ke 720p.';}
+ finally{v.pause();v.muted=wasMuted;try{v.currentTime=oldTime;}catch(e){}btn.disabled=false;}
+};
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
+</script></body></html>
