@@ -17,7 +17,7 @@ jobs:
           node-version: 20
       - name: Check embedded JavaScript syntax
         run: |
-          node <<'NODE'
+          const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)];
           const fs = require('fs');
           const html = fs.readFileSync('index.html', 'utf8');
           const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)];
