@@ -337,13 +337,30 @@ async def suggest_clips(
 
 @app.get("/health")
 def health():
+    try:
+        import importlib.util
+        whisper_ready = importlib.util.find_spec("faster_whisper") is not None
+    except (ImportError, ValueError):
+        whisper_ready = False
+    ffmpeg_ready = shutil.which("ffmpeg") is not None
+    ffprobe_ready = shutil.which("ffprobe") is not None
     return {
         "status": "ok",
         "service": "clipper-ai",
-        "ffmpeg_ready": shutil.which("ffmpeg") is not None,
-        "ffprobe_ready": shutil.which("ffprobe") is not None,
+        "ffmpeg_ready": ffmpeg_ready,
+        "ffprobe_ready": ffprobe_ready,
+        "transcription_package_ready": whisper_ready,
+        "video_render_ready": ffmpeg_ready and ffprobe_ready,
         "stage": "real_mp4_trimming",
-        "ai_highlight_detection": "not_implemented_yet",
+        "ai_highlight_detection": "heuristic_subtitle_only",
+        "platform_link_import": "not_implemented",
+        "limits": {
+            "max_upload_bytes": MAX_UPLOAD_BYTES,
+            "max_transcription_seconds": 7200,
+            "max_clip_seconds": 600,
+            "max_batch_clips": 20,
+            "max_batch_output_seconds": 1800,
+        },
     }
 
 
@@ -493,6 +510,9 @@ async def process_clip(
         except ValueError:
             raise HTTPException(status_code=422, detail="Durasi video tidak terbaca.")
 
+        if not math.isfinite(source_duration) or source_duration <= 0:
+            raise HTTPException(status_code=422, detail="Durasi video tidak valid atau file rusak.")
+
         if start_seconds + duration_seconds > source_duration:
             raise HTTPException(
                 status_code=422,
@@ -626,6 +646,8 @@ async def process_batch(
             source_duration = float(probe.stdout.strip())
         except ValueError:
             raise HTTPException(status_code=422, detail="Durasi video tidak terbaca.")
+        if not math.isfinite(source_duration) or source_duration <= 0:
+            raise HTTPException(status_code=422, detail="Durasi video tidak valid atau file rusak.")
         if any(start + duration > source_duration for start, duration in normalized):
             raise HTTPException(status_code=422, detail="Ada rentang klip yang melewati durasi video.")
 
