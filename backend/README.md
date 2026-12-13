@@ -18,6 +18,7 @@ Backend FastAPI untuk pemotongan video MP4 menggunakan FFmpeg. Fitur ini memerlu
 - File sumber dan file sementara dibersihkan setelah proses.
 - Validasi waktu menolak nilai angka yang tidak valid.
 - CORS memiliki daftar asal bawaan terbatas; sesuaikan `CLIPPER_CORS_ORIGINS` untuk domain frontend yang dipercaya.
+- Frontend menyimpan alamat API backend secara lokal di browser perangkat agar pengguna HP tidak perlu memasukkannya ulang; tersedia tombol untuk menghapus alamat tersimpan.
 
 Pembagian waktu otomatis saat ini hanya membuat rentang berurutan dari awal video berdasarkan jumlah dan durasi yang dipilih. Fitur ini **bukan** deteksi momen menarik dengan AI.
 
