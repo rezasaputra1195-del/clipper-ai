@@ -1,3 +1,5 @@
+import asyncio
+import io
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,6 +11,7 @@ from app import (
     parse_srt_cues,
     score_context_window,
     write_styled_ass,
+    suggest_clips,
 )
 from fastapi import HTTPException
 
@@ -74,6 +77,33 @@ Teks valid
     def test_time_formatters_round_to_milliseconds_and_centiseconds(self):
         self.assertEqual(format_srt_time(61.234), "00:01:01,234")
         self.assertEqual(ass_timestamp(61.239), "0:01:01.24")
+
+
+class SuggestionEndpointTests(unittest.TestCase):
+    def test_suggestions_ignore_subtitles_after_video_duration(self):
+        source = """1
+00:00:01,000 --> 00:00:02,000
+Kenapa hal penting ini bisa terjadi?
+
+2
+00:00:07,000 --> 00:00:08,000
+Ternyata ini rahasia besar!
+"""
+        upload = __import__("starlette.datastructures", fromlist=["UploadFile"]).UploadFile(
+            file=io.BytesIO(source.encode("utf-8")),
+            filename="sample.srt",
+        )
+        result = asyncio.run(
+            suggest_clips(
+                subtitles=upload,
+                video_duration=5.0,
+                clip_duration=3.0,
+                max_clips=2,
+            )
+        )
+        self.assertGreaterEqual(result["count"], 1)
+        self.assertTrue(all(item["start_seconds"] < 5.0 for item in result["suggestions"]))
+        self.assertTrue(all("rahasia besar" not in item["preview"] for item in result["suggestions"]))
 
 
 class ClipTextTests(unittest.TestCase):
