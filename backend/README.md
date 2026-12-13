@@ -30,7 +30,7 @@ pip install -r requirements.txt
 python -m unittest discover -s tests -v
 ```
 
-Terdapat 11 kasus uji logika: 3 untuk filter crop dan rasio keluaran, serta 8 untuk parsing SRT, validasi timestamp, pemformatan waktu, penilaian konteks dialog, pembuatan hook/caption/hashtag, dan ekspor subtitle ASS. Kasus uji ini belum mencakup pengujian render video penuh atau pengujian endpoint pada server produksi.
+Terdapat 12 kasus uji logika: 3 untuk filter crop dan rasio keluaran, serta 9 untuk parsing SRT, validasi timestamp, pemformatan waktu, penilaian konteks dialog, pembuatan hook/caption/hashtag, ekspor subtitle ASS, dan pembatasan saran klip agar tidak melewati durasi video sumber. Kasus uji ini belum mencakup pengujian render video penuh atau pengujian endpoint pada server produksi.
 
 ## Menjalankan di server sendiri
 
