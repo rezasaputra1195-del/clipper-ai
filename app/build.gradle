@@ -4,7 +4,7 @@ plugins {
 
 android {
     namespace 'com.clipperai.mobile'
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         applicationId 'com.clipperai.mobile'
