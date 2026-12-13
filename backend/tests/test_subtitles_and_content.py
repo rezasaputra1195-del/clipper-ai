@@ -14,6 +14,7 @@ from app import (
     suggest_clips,
 )
 from fastapi import HTTPException
+from starlette.datastructures import UploadFile
 
 
 SAMPLE_SRT = """1
@@ -89,7 +90,7 @@ Kenapa hal penting ini bisa terjadi?
 00:00:07,000 --> 00:00:08,000
 Ternyata ini rahasia besar!
 """
-        upload = __import__("starlette.datastructures", fromlist=["UploadFile"]).UploadFile(
+        upload = UploadFile(
             file=io.BytesIO(source.encode("utf-8")),
             filename="sample.srt",
         )
