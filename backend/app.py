@@ -308,6 +308,8 @@ async def suggest_clips(
     """Suggest promising time ranges from a user-provided SRT transcript using transparent keyword heuristics."""
     if not math.isfinite(video_duration) or video_duration <= 0:
         raise HTTPException(status_code=422, detail="Durasi video tidak valid.")
+    if video_duration < 900:
+        raise HTTPException(status_code=422, detail="Video sumber harus berdurasi minimal 15 menit agar dapat dibuat menjadi klip.")
     if video_duration > 24 * 3600:
         raise HTTPException(status_code=422, detail="Durasi video maksimal 24 jam untuk analisis subtitle.")
     max_clips = min(max_clips, max(1, int(7200 // clip_duration)))
