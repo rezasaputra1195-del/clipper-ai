@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101827"><title>AutoClip AI — Studio Video</title>
+<meta name="theme-color" content="#101827"><meta name="description" content="Editor klip video sederhana untuk Android."><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><title>AutoClip AI — Studio Video</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--panel:#172337;--muted:#a9b8cb;--accent:#39d6b0;--line:#30425a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f6f8fb;font:15px system-ui,Arial;padding:16px;max-width:760px;margin:auto}
@@ -113,4 +113,5 @@ $('exportBtn').onclick=async()=>{
  }catch(e){$('progress').textContent='Belum selesai: '+e.message;$('status').textContent='Ekspor terhenti. Coba video lebih pendek atau turunkan resolusi ke 720p.';}
  finally{v.pause();v.muted=wasMuted;try{v.currentTime=oldTime;}catch(e){}btn.disabled=false;}
 };
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
 </script></body></html>
