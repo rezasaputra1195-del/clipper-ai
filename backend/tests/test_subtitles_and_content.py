@@ -65,7 +65,10 @@ baris tanpa waktu
         self.assertEqual(parse_srt_cues(source), [])
 
     def test_valid_srt_cue_with_trailing_display_settings(self):
-        source = "1\\n00:00:01,000 --> 00:00:02,000 align:start position:10%\\nTeks valid\\n"
+        source = """1
+00:00:01,000 --> 00:00:02,000 align:start position:10%
+Teks valid
+"""
         self.assertEqual(parse_srt_cues(source), [(1.0, 2.0, "Teks valid")])
 
     def test_time_formatters_round_to_milliseconds_and_centiseconds(self):
