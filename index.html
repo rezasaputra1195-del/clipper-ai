@@ -116,8 +116,9 @@ a{color:#55d6be}
 <div class="card">
 <h3>4. Koneksi server</h3>
 <label class="field" for="apiUrl">Alamat API backend (diisi setelah server dipasang)</label>
-<input type="url" id="apiUrl" placeholder="https://alamat-server-kamu">
-<button onclick="checkServer()">Periksa koneksi server</button>
+<input type="url" id="apiUrl" placeholder="https://alamat-server-kamu" autocomplete="url" inputmode="url">
+<p class="small">Alamat server disimpan hanya di browser HP ini agar tidak perlu dimasukkan ulang.</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" onclick="checkServer()" style="flex:1">Periksa koneksi server</button><button type="button" onclick="clearSavedApiUrl()" style="flex:1;background:#526078">Hapus alamat tersimpan</button></div>
 <p class="small" id="serverStatus">Backend belum dikonfigurasi.</p>
 </div>
 
@@ -187,7 +188,23 @@ function validateRange(start,duration){
  if(sourceDuration===null)return true;
  return start+duration<=sourceDuration+0.05;
 }
-function apiBase(){return document.getElementById('apiUrl').value.trim().replace(/\/$/,'');}
+const API_URL_STORAGE_KEY='clipper-ai-backend-url';
+const apiUrlInput=document.getElementById('apiUrl');
+try{const savedApiUrl=localStorage.getItem(API_URL_STORAGE_KEY);if(savedApiUrl)apiUrlInput.value=savedApiUrl;}catch(e){}
+apiUrlInput.addEventListener('change',()=>{
+ const value=apiUrlInput.value.trim().replace(/\/$/,'');
+ try{if(value)localStorage.setItem(API_URL_STORAGE_KEY,value);else localStorage.removeItem(API_URL_STORAGE_KEY);}catch(e){}
+});
+function clearSavedApiUrl(){
+ apiUrlInput.value='';
+ try{localStorage.removeItem(API_URL_STORAGE_KEY);}catch(e){}
+ document.getElementById('serverStatus').textContent='Alamat server tersimpan sudah dihapus dari browser HP ini.';
+}
+function apiBase(){
+ const value=apiUrlInput.value.trim().replace(/\/$/,'');
+ try{if(value)localStorage.setItem(API_URL_STORAGE_KEY,value);else localStorage.removeItem(API_URL_STORAGE_KEY);}catch(e){}
+ return value;
+}
 async function checkServer(){
  const base=apiBase(), status=document.getElementById('serverStatus');
  if(!base){status.textContent='Masukkan alamat API setelah backend dipasang.';return;}
