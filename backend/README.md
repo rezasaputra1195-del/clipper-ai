@@ -48,6 +48,7 @@ Kirim multipart form ke `/clips/batch`:
 
 - `video`: satu file video sumber.
 - `segments_json`: daftar JSON berisi objek `start_seconds` dan `duration_seconds`.
+- `crop_position`: `atas`, `tengah`, atau `bawah` (default tengah).
 - `aspect_ratio`: `9:16`, `4:5`, `3:4`, atau `1:1`.
 
 Batas batch saat ini: 1–20 klip, maksimal 600 detik per klip, dan total durasi hasil maksimal 1.800 detik (30 menit) per permintaan. Rentang waktu harus berada di dalam durasi video sumber. File subtitle opsional harus berformat SRT UTF-8 dan maksimal 10 MB. Mode trek dapat diaktifkan pada pemutar yang mendukung; mode burn menempelkan teks ke gambar dan memerlukan FFmpeg dengan libass. Mode burn tersedia pada ekspor batch ZIP.
