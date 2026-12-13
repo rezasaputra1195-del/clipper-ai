@@ -24,6 +24,7 @@ from typing import Literal
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.background import BackgroundTask
 
 app = FastAPI(title="Clipper AI API", version="0.1.0")
@@ -724,3 +725,8 @@ async def process_batch(
         source_path.unlink(missing_ok=True)
         if subtitle_path:
             subtitle_path.unlink(missing_ok=True)
+
+# Serve the phone-friendly web interface from the same local FastAPI server.
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+STATIC_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/", StaticFiles(directory=str(STATIC_DIR), html=True), name="frontend")
