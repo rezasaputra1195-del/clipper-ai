@@ -89,7 +89,7 @@ class SuggestionEndpointTests(unittest.TestCase):
 Kenapa hal penting ini bisa terjadi?
 
 2
-00:00:07,000 --> 00:00:08,000
+00:15:07,000 --> 00:15:08,000
 Ternyata ini rahasia besar!
 """
         upload = UploadFile(
@@ -99,14 +99,27 @@ Ternyata ini rahasia besar!
         result = asyncio.run(
             suggest_clips(
                 subtitles=upload,
-                video_duration=5.0,
-                clip_duration=3.0,
+                video_duration=900.0,
+                clip_duration=900.0,
                 max_clips=2,
             )
         )
         self.assertGreaterEqual(result["count"], 1)
-        self.assertTrue(all(item["start_seconds"] < 5.0 for item in result["suggestions"]))
+        self.assertTrue(all(item["start_seconds"] < 900.0 for item in result["suggestions"]))
         self.assertTrue(all("rahasia besar" not in item["preview"] for item in result["suggestions"]))
+
+    def test_suggestions_reject_video_shorter_than_fifteen_minutes(self):
+        upload = UploadFile(file=io.BytesIO(b"1\\n00:00:01,000 --> 00:00:02,000\\nTeks uji\\n"), filename="short.srt")
+        with self.assertRaises(HTTPException) as error:
+            asyncio.run(
+                suggest_clips(
+                    subtitles=upload,
+                    video_duration=899.0,
+                    clip_duration=900.0,
+                    max_clips=2,
+                )
+            )
+        self.assertEqual(error.exception.status_code, 422)
 
 
 
