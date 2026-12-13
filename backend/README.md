@@ -4,7 +4,7 @@ Backend FastAPI untuk pemotongan video MP4 menggunakan FFmpeg. Fitur ini memerlu
 
 ## Fitur yang sudah tersedia di kode
 
-- Pemeriksaan kesiapan layanan: `GET /health`.
+- Pemeriksaan kesiapan layanan: `GET /health`, termasuk status FFmpeg/FFprobe, paket transkripsi opsional, batas unggahan, dan batas pemrosesan.
 - Saran rentang klip dari subtitle SRT melalui `POST /clips/suggest`, memakai heuristik transparan yang menilai kata kunci, batas kalimat, kesinambungan dialog, pola tanya-jawab, peralihan topik, cerita pribadi, dan ungkapan emosi.
 - Pembuatan saran hook, caption, dan hashtag untuk setiap rentang klip langsung dari teks subtitle yang masuk ke endpoint saran; hasil ditampilkan di frontend dan dapat disalin.
 - Endpoint opsional `POST /clips/transcribe` untuk membuat file SRT bahasa Indonesia dari suara video memakai Faster-Whisper (model Whisper tiny, CPU/int8).
@@ -30,7 +30,7 @@ pip install -r requirements.txt
 python -m unittest discover -s tests -v
 ```
 
-Pengujian saat ini memeriksa ekspresi crop untuk posisi atas/tengah/bawah, penolakan posisi yang tidak valid, dan dimensi empat format keluaran. Ini pengujian logika, bukan pengujian render video penuh dengan FFmpeg.
+Terdapat 11 kasus uji logika: 3 untuk filter crop dan rasio keluaran, serta 8 untuk parsing SRT, validasi timestamp, pemformatan waktu, penilaian konteks dialog, pembuatan hook/caption/hashtag, dan ekspor subtitle ASS. Kasus uji ini belum mencakup pengujian render video penuh atau pengujian endpoint pada server produksi.
 
 ## Menjalankan di server sendiri
 
