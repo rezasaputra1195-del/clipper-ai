@@ -84,10 +84,9 @@ class ClipTextTests(unittest.TestCase):
             target = Path(folder) / "clip.ass"
             write_styled_ass(SAMPLE_SRT, target, 2.0, 5.0, 42, "bawah", "kuning")
             output = target.read_text(encoding="utf-8")
-            self.assertIn("PrimaryColour=&H00FFFFFF", output) if False else None
             self.assertIn("Dialogue: 0,0:00:00.00,0:00:01.00", output)
             self.assertIn("Dialogue: 0,0:00:01.50,0:00:03.00", output)
-            self.assertNotIn("Dialogue: 0,0:00:00.00,0:00:01.00,Default", output.replace("Dialogue: 0,0:00:00.00,0:00:01.00,Default", ""))
+            self.assertEqual(output.count("Dialogue: "), 2)
             self.assertIn("&H0000FFFF", output)
 
     def test_ass_rejects_unknown_style(self):
