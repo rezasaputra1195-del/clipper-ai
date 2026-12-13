@@ -164,10 +164,20 @@ class BatchSegmentValidationTests(unittest.TestCase):
             [(0.0, 15.0)],
         )
 
-    def test_rejects_clip_shorter_than_fourteen_point_nine_seconds(self):
+    def test_rejects_clip_shorter_than_fifteen_seconds(self):
         with self.assertRaises(HTTPException) as error:
             normalize_batch_segments('[{"start_seconds":0,"duration_seconds":14.9}]')
         self.assertEqual(error.exception.status_code, 422)
+
+    def test_accepts_maximum_ten_minute_clip(self):
+        self.assertEqual(
+            normalize_batch_segments('[{"start_seconds":0,"duration_seconds":600}]'),
+            [(0.0, 600.0)],
+        )
+
+    def test_accepts_total_output_exactly_two_hours(self):
+        payload = json.dumps([{"start_seconds": 0, "duration_seconds": 600}] * 12)
+        self.assertEqual(len(normalize_batch_segments(payload)), 12)
 
     def test_rejects_total_output_over_two_hours(self):
         payload = json.dumps([{"start_seconds": 0, "duration_seconds": 600}] * 13)
