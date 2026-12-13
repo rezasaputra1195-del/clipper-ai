@@ -31,7 +31,7 @@ small{color:var(--muted)}.pill{display:inline-block;padding:5px 9px;background:#
 <section class="card"><h2>5. Transisi</h2><div class="grid"><div><label>Jenis transisi</label><select id="transition"><option>Fade</option><option>Zoom</option><option>Slide kiri</option><option>Slide kanan</option><option>Swipe</option><option>Blur</option><option>Glitch</option><option>Flash</option><option>Whip pan</option><option>Tanpa transisi</option></select></div><div><label>Intensitas</label><select id="intensity"><option>Halus</option><option selected>Normal</option><option>Kuat</option></select></div></div><p class="hint">Efek Fade, Flash, Glitch, Slide, Swipe, Zoom, dan Blur diterapkan pada awal/akhir tiap klip saat ekspor. Efek Whip pan belum tersedia.</p></section>
 <section class="card"><h2>6. Potong dan ekspor klip</h2><p class="hint">Fitur ini benar-benar memotong video menjadi beberapa bagian berurutan dan mengunduh hasilnya. Proses dilakukan di browser; jangan tutup halaman selama render.</p><button id="exportBtn">Mulai potong & ekspor video</button><div id="progress" class="hint" style="margin-top:10px"></div><div id="downloads" class="hint"></div></section>
 <section class="card"><h2>7. Caption dan deskripsi</h2><textarea id="caption" placeholder="Caption untuk unggahan..."></textarea><button class="secondary" id="copyCaption">Salin caption</button></section>
-<section class="card"><h2>Status pengerjaan</h2><div class="status" id="status">Editor siap. Pilih video, pindai perubahan adegan, lalu ekspor klip pilihan.</div><p class="hint">Batas versi ini: pemotongan klip dasar aktif di browser dan hasilnya WebM. Analisis AI isi video, deteksi momen terbaik, transkripsi subtitle otomatis, deteksi momen terbaik, transkripsi otomatis, Whip pan, dan ekspor MP4 masih memerlukan server/layanan tambahan dan belum aktif.</p></section>
+<section class="card"><h2>Status pengerjaan</h2><div class="status" id="status">Editor siap. Pilih video dari HP atau tautan MP4/WebM, pindai perubahan adegan, lalu ekspor klip.</div><p class="hint">Batas versi ini: pemotongan klip dasar aktif di browser dan hasilnya WebM. Tautan langsung hanya dapat diekspor jika server sumber mengizinkan CORS. Analisis AI isi video, deteksi momen terbaik, transkripsi subtitle otomatis, deteksi momen terbaik, transkripsi otomatis, Whip pan, dan ekspor MP4 masih memerlukan server/layanan tambahan dan belum aktif.</p></section>
 <script>
 const $=id=>document.getElementById(id), video=$('video');
 let subtitleCues=[];let activeClipStart=0,activeClipEnd=0;let detectedStarts=[];
@@ -62,7 +62,7 @@ $('copyCaption').onclick=async()=>{try{await navigator.clipboard.writeText($('ca
 
 async function scanSceneChanges(){
  const v=$('video'),file=$('file').files[0],out=$('sceneInfo');
- if(!file||!v.duration||!isFinite(v.duration)){out.textContent='Pilih video dan tunggu durasinya terbaca terlebih dahulu.';return;}
+ if(!v.src||!v.duration||!isFinite(v.duration)){out.textContent='Pilih video atau muat tautan video, lalu tunggu durasinya terbaca.';return;}
  const button=$('scanScenes');button.disabled=true;detectedStarts=[];
  const oldTime=v.currentTime,wasPlaying=!v.paused;v.pause();
  try{
@@ -89,13 +89,13 @@ async function scanSceneChanges(){
 }
 $('scanScenes').onclick=scanSceneChanges;
 $('exportBtn').onclick=async()=>{
- const file=$('file').files[0];
- if(!file){$('status').textContent='Pilih video terlebih dahulu.';return;}
+ if(!video.src||!video.duration||!isFinite(video.duration)){$('status').textContent='Pilih video atau muat tautan video terlebih dahulu.';return;}
  if(!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream){$('status').textContent='Browser ini belum mendukung ekspor video. Coba Chrome terbaru.';return;}
  const btn=$('exportBtn');btn.disabled=true;$('downloads').innerHTML='';$('progress').textContent='Menyiapkan video...';
+  if($('quality').value==='4K'&&(/Android|Mobile/i.test(navigator.userAgent))){$('progress').textContent='Peringatan: 4K sangat berat untuk HP. Jika gagal, pilih 720p atau 1080p.';}
  const v=$('video');const oldTime=v.currentTime;const wasMuted=v.muted;let recorder=null;
  try{
-  if(!v.duration || !isFinite(v.duration)) throw new Error('Durasi video belum terbaca. Tunggu sampai video selesai dimuat.');
+  if(!v.src||!v.duration || !isFinite(v.duration)) throw new Error('Durasi video belum terbaca. Tunggu sampai video selesai dimuat.');
   const seconds=Math.max(5,Math.min(600,Number($('duration').value)||30));
   if($('clipMode').value==='scene'&&!detectedStarts.length)await scanSceneChanges();const sceneMode=$('clipMode').value==='scene'&&detectedStarts.length>0;const sequentialTotal=Math.ceil(v.duration/seconds);const total=sceneMode?( $('count').value==='auto'?detectedStarts.length:Math.min(Number($('count').value),detectedStarts.length) ):($('count').value==='auto'?sequentialTotal:Math.min(Number($('count').value),sequentialTotal));
   const ratio=$('ratio').value.split(':').map(Number);const q=$('quality').value;
