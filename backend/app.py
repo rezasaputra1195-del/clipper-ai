@@ -77,7 +77,7 @@ def require_binary(name: str) -> str:
 
 
 
-SRT_TIMESTAMP = re.compile(r"(\d{2}):(\d{2}):(\d{2})[,.](\d{3})\s*-->\s*(\d{2}):(\d{2}):(\d{2})[,.](\d{3})")
+SRT_TIMESTAMP = re.compile(r"^\s*(\d{2}):([0-5]\d):([0-5]\d)[,.](\d{3})\s*-->\s*(\d{2}):([0-5]\d):([0-5]\d)[,.](\d{3})(?:\s+.*)?$")
 ENGAGEMENT_TERMS = (
     "ternyata", "rahasia", "jangan", "penting", "kenapa", "bagaimana", "tips", "cara",
     "salah", "benar", "fakta", "percaya", "akhirnya", "bukti", "masalah", "solusi",
@@ -289,9 +289,13 @@ async def suggest_clips(
         raise HTTPException(status_code=422, detail="Subtitle harus menggunakan encoding UTF-8.")
     finally:
         await subtitles.close()
-    cues = parse_srt_cues(source)
+    cues = [
+        (start, min(end, video_duration), text)
+        for start, end, text in parse_srt_cues(source)
+        if start < video_duration and end > 0
+    ]
     if not cues:
-        raise HTTPException(status_code=422, detail="Tidak ditemukan dialog bertimestamp yang valid di file SRT.")
+        raise HTTPException(status_code=422, detail="Tidak ditemukan dialog bertimestamp yang valid di dalam durasi video.")
     usable_duration = min(clip_duration, video_duration)
     max_start = max(0.0, video_duration - usable_duration)
     candidates = []
