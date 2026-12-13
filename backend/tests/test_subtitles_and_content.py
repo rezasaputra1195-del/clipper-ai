@@ -89,7 +89,7 @@ class SuggestionEndpointTests(unittest.TestCase):
 Kenapa hal penting ini bisa terjadi?
 
 2
-00:15:07,000 --> 00:15:08,000
+00:01:07,000 --> 00:01:08,000
 Ternyata ini rahasia besar!
 """
         upload = UploadFile(
@@ -99,23 +99,23 @@ Ternyata ini rahasia besar!
         result = asyncio.run(
             suggest_clips(
                 subtitles=upload,
-                video_duration=900.0,
-                clip_duration=900.0,
+                video_duration=60.0,
+                clip_duration=60.0,
                 max_clips=2,
             )
         )
         self.assertGreaterEqual(result["count"], 1)
-        self.assertTrue(all(item["start_seconds"] < 900.0 for item in result["suggestions"]))
+        self.assertTrue(all(item["start_seconds"] < 60.0 for item in result["suggestions"]))
         self.assertTrue(all("rahasia besar" not in item["preview"] for item in result["suggestions"]))
 
-    def test_suggestions_reject_video_shorter_than_fifteen_minutes(self):
+    def test_suggestions_reject_video_shorter_than_fifteen_seconds(self):
         upload = UploadFile(file=io.BytesIO(b"1\\n00:00:01,000 --> 00:00:02,000\\nTeks uji\\n"), filename="short.srt")
         with self.assertRaises(HTTPException) as error:
             asyncio.run(
                 suggest_clips(
                     subtitles=upload,
-                    video_duration=899.0,
-                    clip_duration=900.0,
+                    video_duration=14.0,
+                    clip_duration=60.0,
                     max_clips=2,
                 )
             )
@@ -126,8 +126,8 @@ Ternyata ini rahasia besar!
 class BatchSegmentValidationTests(unittest.TestCase):
     def test_accepts_valid_numeric_segments(self):
         self.assertEqual(
-            normalize_batch_segments('[{"start_seconds":0,"duration_seconds":900},{"start_seconds":45.5,"duration_seconds":1200}]'),
-            [(0.0, 900.0), (45.5, 1200.0)],
+            normalize_batch_segments('[{"start_seconds":0,"duration_seconds":60},{"start_seconds":45.5,"duration_seconds":120}]'),
+            [(0.0, 60.0), (45.5, 120.0)],
         )
 
     def test_rejects_non_numeric_values_and_booleans(self):
@@ -142,35 +142,35 @@ class BatchSegmentValidationTests(unittest.TestCase):
 
     def test_rejects_non_finite_values(self):
         with self.assertRaises(HTTPException) as error:
-            normalize_batch_segments('[{"start_seconds":NaN,"duration_seconds":900}]')
+            normalize_batch_segments('[{"start_seconds":NaN,"duration_seconds":60}]')
         self.assertEqual(error.exception.status_code, 422)
 
     def test_rejects_empty_or_too_many_segments(self):
-        for payload in ("[]", json.dumps([{"start_seconds": 0, "duration_seconds": 900}] * 21)):
+        for payload in ("[]", json.dumps([{"start_seconds": 0, "duration_seconds": 60}] * 21)):
             with self.subTest(payload=payload):
                 with self.assertRaises(HTTPException):
                     normalize_batch_segments(payload)
 
     def test_rejects_negative_start_and_invalid_duration(self):
-        for start, duration in ((-1, 900), (0, 899), (0, 0), (0, 7201)):
+        for start, duration in ((-1, 60), (0, 14), (0, 0), (0, 601)):
             payload = json.dumps([{"start_seconds": start, "duration_seconds": duration}])
             with self.subTest(start=start, duration=duration):
                 with self.assertRaises(HTTPException):
                     normalize_batch_segments(payload)
 
-    def test_accepts_exactly_fifteen_minutes(self):
+    def test_accepts_minimum_fifteen_second_clip(self):
         self.assertEqual(
-            normalize_batch_segments('[{"start_seconds":0,"duration_seconds":900}]'),
-            [(0.0, 900.0)],
+            normalize_batch_segments('[{"start_seconds":0,"duration_seconds":15}]'),
+            [(0.0, 15.0)],
         )
 
-    def test_rejects_clip_shorter_than_fifteen_minutes(self):
+    def test_rejects_clip_shorter_than_fourteen_point_nine_seconds(self):
         with self.assertRaises(HTTPException) as error:
-            normalize_batch_segments('[{"start_seconds":0,"duration_seconds":899.9}]')
+            normalize_batch_segments('[{"start_seconds":0,"duration_seconds":14.9}]')
         self.assertEqual(error.exception.status_code, 422)
 
     def test_rejects_total_output_over_two_hours(self):
-        payload = json.dumps([{"start_seconds": 0, "duration_seconds": 1800}] * 5)
+        payload = json.dumps([{"start_seconds": 0, "duration_seconds": 600}] * 13)
         with self.assertRaises(HTTPException):
             normalize_batch_segments(payload)
 
