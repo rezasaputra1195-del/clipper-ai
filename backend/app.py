@@ -53,6 +53,22 @@ ALLOWED_RATIOS = {
 }
 
 
+
+def build_aspect_filter(width: int, height: int, crop_position: str) -> str:
+    """Fill the target frame and choose which vertical part to retain."""
+    vertical_offsets = {
+        "atas": "0",
+        "tengah": "(ih-oh)/2",
+        "bawah": "ih-oh",
+    }
+    if crop_position not in vertical_offsets:
+        raise HTTPException(status_code=422, detail="Posisi pemotongan video tidak valid.")
+    return (
+        f"scale={width}:{height}:force_original_aspect_ratio=increase,"
+        f"crop={width}:{height}:(iw-ow)/2:{vertical_offsets[crop_position]},setsar=1"
+    )
+
+
 def require_binary(name: str) -> str:
     binary = shutil.which(name)
     if not binary:
@@ -432,6 +448,7 @@ async def process_clip(
     start_seconds: float = Form(..., ge=0),
     duration_seconds: float = Form(..., gt=0, le=600),
     aspect_ratio: Literal["9:16", "4:5", "3:4", "1:1"] = Form("9:16"),
+    crop_position: Literal["atas", "tengah", "bawah"] = Form("tengah"),
 ):
     """Upload one source video and return one rendered MP4 clip."""
     ffmpeg = require_binary("ffmpeg")
@@ -479,11 +496,8 @@ async def process_clip(
             )
 
         width, height = ALLOWED_RATIOS[aspect_ratio]
-        # Scale to fill the requested frame, then crop excess edges.
-        vf = (
-            f"scale={width}:{height}:force_original_aspect_ratio=increase,"
-            f"crop={width}:{height},setsar=1"
-        )
+        # Scale to fill the requested frame and retain the selected vertical area.
+        vf = build_aspect_filter(width, height, crop_position)
         result = subprocess.run(
             [ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
              "-ss", str(start_seconds), "-i", str(source_path),
@@ -519,6 +533,7 @@ async def process_batch(
     video: UploadFile = File(...),
     segments_json: str = Form(...),
     aspect_ratio: Literal["9:16", "4:5", "3:4", "1:1"] = Form("9:16"),
+    crop_position: Literal["atas", "tengah", "bawah"] = Form("tengah"),
     subtitles: UploadFile | None = File(None),
     subtitle_mode: Literal["track", "burn"] = Form("track"),
     subtitle_font_size: int = Form(42, ge=24, le=60),
@@ -611,7 +626,7 @@ async def process_batch(
             raise HTTPException(status_code=422, detail="Ada rentang klip yang melewati durasi video.")
 
         width, height = ALLOWED_RATIOS[aspect_ratio]
-        base_vf = f"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},setsar=1"
+        base_vf = build_aspect_filter(width, height, crop_position)
         rendered = []
         for index, (start, duration) in enumerate(normalized, start=1):
             clip_path = job_dir / f"clip-{index:02d}.mp4"
