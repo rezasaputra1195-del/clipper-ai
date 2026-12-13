@@ -1,5 +1,6 @@
 import asyncio
 import io
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,6 +13,7 @@ from app import (
     score_context_window,
     write_styled_ass,
     suggest_clips,
+    normalize_batch_segments,
 )
 from fastapi import HTTPException
 from starlette.datastructures import UploadFile
@@ -105,6 +107,48 @@ Ternyata ini rahasia besar!
         self.assertGreaterEqual(result["count"], 1)
         self.assertTrue(all(item["start_seconds"] < 5.0 for item in result["suggestions"]))
         self.assertTrue(all("rahasia besar" not in item["preview"] for item in result["suggestions"]))
+
+
+
+class BatchSegmentValidationTests(unittest.TestCase):
+    def test_accepts_valid_numeric_segments(self):
+        self.assertEqual(
+            normalize_batch_segments('[{"start_seconds":0,"duration_seconds":30},{"start_seconds":45.5,"duration_seconds":60}]'),
+            [(0.0, 30.0), (45.5, 60.0)],
+        )
+
+    def test_rejects_non_numeric_values_and_booleans(self):
+        for payload in (
+            '[{"start_seconds":"0","duration_seconds":30}]',
+            '[{"start_seconds":true,"duration_seconds":30}]',
+            '[{"start_seconds":0,"duration_seconds":false}]',
+        ):
+            with self.subTest(payload=payload):
+                with self.assertRaises(HTTPException):
+                    normalize_batch_segments(payload)
+
+    def test_rejects_non_finite_values(self):
+        with self.assertRaises(HTTPException) as error:
+            normalize_batch_segments('[{"start_seconds":NaN,"duration_seconds":30}]')
+        self.assertEqual(error.exception.status_code, 422)
+
+    def test_rejects_empty_or_too_many_segments(self):
+        for payload in ("[]", json.dumps([{"start_seconds": 0, "duration_seconds": 1}] * 21)):
+            with self.subTest(payload=payload):
+                with self.assertRaises(HTTPException):
+                    normalize_batch_segments(payload)
+
+    def test_rejects_negative_start_and_invalid_duration(self):
+        for start, duration in ((-1, 10), (0, 0), (0, 601)):
+            payload = json.dumps([{"start_seconds": start, "duration_seconds": duration}])
+            with self.subTest(start=start, duration=duration):
+                with self.assertRaises(HTTPException):
+                    normalize_batch_segments(payload)
+
+    def test_rejects_total_output_over_thirty_minutes(self):
+        payload = json.dumps([{"start_seconds": 0, "duration_seconds": 600}] * 4)
+        with self.assertRaises(HTTPException):
+            normalize_batch_segments(payload)
 
 
 class ClipTextTests(unittest.TestCase):
