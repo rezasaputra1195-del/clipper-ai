@@ -14,6 +14,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import textwrap
 import threading
 import uuid
 import zipfile
@@ -208,6 +209,44 @@ def score_context_window(cues: list[tuple[float, float, str]]) -> tuple[float, l
             score -= 1.5
 
     return max(0.0, score), reasons
+
+
+
+def ass_timestamp(seconds: float) -> str:
+    centiseconds = max(0, round(seconds * 100))
+    hours, remainder = divmod(centiseconds, 360000)
+    minutes, remainder = divmod(remainder, 6000)
+    secs, centis = divmod(remainder, 100)
+    return f"{hours}:{minutes:02d}:{secs:02d}.{centis:02d}"
+
+
+def write_styled_ass(source_srt: str, destination: Path, clip_start: float,
+                     clip_duration: float, font_size: int, position: str,
+                     color: str) -> None:
+    alignments = {"atas": 8, "tengah": 5, "bawah": 2}
+    colors = {"putih": "&H00FFFFFF", "kuning": "&H0000D7FF"}
+    if position not in alignments or color not in colors:
+        raise HTTPException(status_code=422, detail="Pengaturan subtitle tidak valid.")
+    margin_v = 150 if position == "bawah" else 110
+    lines = [
+        "[Script Info]", "ScriptType: v4.00+", "WrapStyle: 2",
+        "ScaledBorderAndShadow: yes", "PlayResX: 1080", "PlayResY: 1920", "",
+        "[V4+ Styles]",
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
+        f"Style: Default,Arial,{font_size},{colors[color]},&H000000FF,&H00101010,&H99000000,1,0,0,0,100,100,0,0,3,2,0,{alignments[position]},70,70,{margin_v},1",
+        "", "[Events]",
+        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+    ]
+    for start, end, text in parse_srt_cues(source_srt):
+        relative_start = max(0.0, start - clip_start)
+        relative_end = min(clip_duration, end - clip_start)
+        if relative_end <= relative_start:
+            continue
+        safe_text = text.replace("{", chr(92) + "{").replace("}", chr(92) + "}")
+        wrapped = (chr(92) + "N").join(textwrap.wrap(safe_text, width=34, break_long_words=False)[:3])
+        lines.append(f"Dialogue: 0,{ass_timestamp(relative_start)},{ass_timestamp(relative_end)},Default,,0,0,0,,{wrapped}")
+    destination.write_text(chr(10).join(lines) + chr(10), encoding="utf-8")
+
 
 @app.post("/clips/suggest")
 async def suggest_clips(
@@ -481,8 +520,12 @@ async def process_batch(
     segments_json: str = Form(...),
     aspect_ratio: Literal["9:16", "4:5", "3:4", "1:1"] = Form("9:16"),
     subtitles: UploadFile | None = File(None),
+    subtitle_mode: Literal["track", "burn"] = Form("track"),
+    subtitle_font_size: int = Form(42, ge=24, le=60),
+    subtitle_position: Literal["atas", "tengah", "bawah"] = Form("bawah"),
+    subtitle_color: Literal["putih", "kuning"] = Form("putih"),
 ):
-    """Create a ZIP containing MP4 segments and optional synchronized SRT subtitle tracks."""
+    """Create a ZIP of MP4 segments with optional selectable or burned-in subtitles."""
     ffmpeg = require_binary("ffmpeg")
     ffprobe = require_binary("ffprobe")
 
@@ -520,6 +563,7 @@ async def process_batch(
     job_id = uuid.uuid4().hex
     source_path = INPUT_DIR / f"{job_id}{suffix}"
     subtitle_path = INPUT_DIR / f"{job_id}.srt" if subtitles else None
+    subtitle_text = None
     job_dir = OUTPUT_DIR / job_id
     zip_path = OUTPUT_DIR / f"{job_id}.zip"
     job_dir.mkdir(parents=True, exist_ok=True)
@@ -538,7 +582,12 @@ async def process_batch(
                 subtitle_bytes.decode("utf-8-sig")
             except UnicodeDecodeError:
                 raise HTTPException(status_code=422, detail="Simpan subtitle SRT dengan encoding UTF-8.")
+            subtitle_text = subtitle_bytes.decode("utf-8-sig")
+            if not parse_srt_cues(subtitle_text):
+                raise HTTPException(status_code=422, detail="Tidak ditemukan dialog bertimestamp yang valid di SRT.")
             subtitle_path.write_bytes(subtitle_bytes)
+        if subtitle_mode == "burn" and not subtitle_text:
+            raise HTTPException(status_code=422, detail="Unggah atau buat subtitle SRT untuk menempelkan teks ke video.")
 
         with source_path.open("wb") as destination:
             while chunk := await video.read(1024 * 1024):
@@ -570,17 +619,24 @@ async def process_batch(
                 ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
                 "-ss", str(start), "-i", str(source_path),
             ]
-            if subtitle_path:
+            if subtitle_path and subtitle_mode == "track":
                 # Shift source-timeline SRT timestamps so each clip starts at 00:00.
                 command.extend(["-itsoffset", str(-start), "-i", str(subtitle_path)])
+            if subtitle_path and subtitle_mode == "burn":
+                ass_path = job_dir / f"clip-{index:02d}.ass"
+                write_styled_ass(subtitle_text, ass_path, start, duration, subtitle_font_size, subtitle_position, subtitle_color)
+                escaped_ass_path = str(ass_path).replace(chr(92), "/").replace(":", chr(92) + ":")
+                vf = vf + f",ass={escaped_ass_path}"
             command.extend(["-t", str(duration), "-vf", vf])
-            if subtitle_path:
+            if subtitle_path and subtitle_mode == "track":
                 command.extend(["-map", "0:v:0", "-map", "0:a?", "-map", "1:0"])
+            else:
+                command.extend(["-map", "0:v:0", "-map", "0:a?"])
             command.extend([
                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
                 "-c:a", "aac", "-b:a", "128k",
             ])
-            if subtitle_path:
+            if subtitle_path and subtitle_mode == "track":
                 command.extend(["-c:s", "mov_text"])
             command.extend(["-movflags", "+faststart", str(clip_path)])
             result = subprocess.run(
