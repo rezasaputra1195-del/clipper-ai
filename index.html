@@ -258,7 +258,7 @@ async function processBatch(){
  if(segments.some(s=>!Number.isFinite(s.start_seconds)||s.start_seconds<0||!Number.isFinite(s.duration_seconds)||s.duration_seconds<=0||s.duration_seconds>600)){alert('Periksa waktu mulai dan durasi setiap klip.');return;}
  if(segments.reduce((sum,s)=>sum+s.duration_seconds,0)>1800){alert('Total durasi hasil maksimal 30 menit.');return;}
  if(sourceDuration!==null&&segments.some(s=>!validateRange(s.start_seconds,s.duration_seconds))){alert('Ada klip yang melewati durasi video ('+formatTime(sourceDuration)+'). Periksa waktu mulai dan durasinya.');return;}
- const data=new FormData();data.append('video',file);data.append('segments_json',JSON.stringify(segments));data.append('aspect_ratio',document.getElementById('ratio').value);
+ const data=new FormData();data.append('video',file);data.append('segments_json',JSON.stringify(segments));data.append('aspect_ratio',document.getElementById('ratio').value);data.append('crop_position',document.getElementById('cropPosition').value);
   const subtitleFile=document.getElementById('subtitleFile').files[0]||generatedSubtitleFile;
  if(subtitleFile)data.append('subtitles',subtitleFile);
  data.append('subtitle_mode',document.getElementById('subtitleMode').value);
