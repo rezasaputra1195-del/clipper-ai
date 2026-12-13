@@ -224,7 +224,7 @@ def write_styled_ass(source_srt: str, destination: Path, clip_start: float,
                      clip_duration: float, font_size: int, position: str,
                      color: str) -> None:
     alignments = {"atas": 8, "tengah": 5, "bawah": 2}
-    colors = {"putih": "&H00FFFFFF", "kuning": "&H0000D7FF"}
+    colors = {"putih": "&H00FFFFFF", "kuning": "&H0000FFFF"}
     if position not in alignments or color not in colors:
         raise HTTPException(status_code=422, detail="Pengaturan subtitle tidak valid.")
     margin_v = 150 if position == "bawah" else 110
@@ -611,10 +611,11 @@ async def process_batch(
             raise HTTPException(status_code=422, detail="Ada rentang klip yang melewati durasi video.")
 
         width, height = ALLOWED_RATIOS[aspect_ratio]
-        vf = f"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},setsar=1"
+        base_vf = f"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},setsar=1"
         rendered = []
         for index, (start, duration) in enumerate(normalized, start=1):
             clip_path = job_dir / f"clip-{index:02d}.mp4"
+            vf = base_vf
             command = [
                 ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
                 "-ss", str(start), "-i", str(source_path),
@@ -643,7 +644,9 @@ async def process_batch(
                 command, capture_output=True, text=True, timeout=1800, check=False,
             )
             if result.returncode != 0 or not clip_path.exists():
-                raise HTTPException(status_code=500, detail=f"Gagal membuat klip nomor {index}.")
+                if subtitle_mode == "burn" and ("No such filter: 'ass'" in result.stderr or "libass" in result.stderr.lower()):
+                    raise HTTPException(status_code=503, detail="FFmpeg di server belum mendukung subtitle tempel (filter libass/ass). Gunakan mode trek subtitle atau pasang FFmpeg dengan libass.")
+                raise HTTPException(status_code=500, detail=f"Gagal membuat klip nomor {index}. Periksa dukungan codec dan kapasitas server.")
             rendered.append(clip_path)
 
         with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_STORED) as archive:
