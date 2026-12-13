@@ -190,7 +190,7 @@ function validateRange(start,duration){
 }
 const API_URL_STORAGE_KEY='clipper-ai-backend-url';
 const apiUrlInput=document.getElementById('apiUrl');
-try{const savedApiUrl=localStorage.getItem(API_URL_STORAGE_KEY);if(savedApiUrl)apiUrlInput.value=savedApiUrl;}catch(e){}
+try{const savedApiUrl=localStorage.getItem(API_URL_STORAGE_KEY);if(savedApiUrl)apiUrlInput.value=savedApiUrl;else if(["localhost","127.0.0.1"].includes(location.hostname))apiUrlInput.value=location.origin;}catch(e){}
 apiUrlInput.addEventListener('change',()=>{
  const value=apiUrlInput.value.trim().replace(/\/$/,'');
  try{if(value)localStorage.setItem(API_URL_STORAGE_KEY,value);else localStorage.removeItem(API_URL_STORAGE_KEY);}catch(e){}
