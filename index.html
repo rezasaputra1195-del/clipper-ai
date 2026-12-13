@@ -46,6 +46,8 @@ function parseSrt(raw){
   return {start:sec(m[1],m[2],m[3],m[4]),end:sec(m[5],m[6],m[7],m[8]),text:lines.slice(ti+1).join(' ').replace(/<[^>]*>/g,'').trim()};
  }).filter(x=>x&&x.text&&x.end>x.start).sort((a,b)=>a.start-b.start);
 }
+video.addEventListener('timeupdate',()=>{const cue=subtitleCues.find(item=>video.currentTime>=item.start&&video.currentTime<item.end);$('subPreview').textContent=cue?cue.text:$('subtitle').value;});
+$('subtitle').addEventListener('input',()=>{if(!subtitleCues.length)$('subPreview').textContent=$('subtitle').value;});
 $('subtitleFile').addEventListener('change',async()=>{
  const file=$('subtitleFile').files[0];if(!file)return;
  try{subtitleCues=parseSrt(await file.text());$('status').textContent=subtitleCues.length+' baris subtitle berhasil dimuat.';}
