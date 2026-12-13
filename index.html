@@ -14,6 +14,13 @@ video{width:100%;max-height:360px;background:#000;border-radius:10px;margin-top:
 .small{color:#b6c3d5;font-size:13px;line-height:1.5}.field{display:block;margin-top:8px}
 #hookResult{font-size:18px;font-weight:bold;color:#55d6be}
 .notice{padding:12px;background:#27374d;border-radius:9px;color:#dce8f5;font-size:13px;line-height:1.5}
+.subtitle-preview{width:min(100%,260px);aspect-ratio:9/16;max-height:320px;margin:12px auto;padding:12% 8%;border-radius:14px;background:linear-gradient(160deg,#536477 0%,#27374d 42%,#101827 100%);display:flex;justify-content:center;align-items:flex-end;overflow:hidden;position:relative}
+.subtitle-preview:before{content:"CONTOH VIDEO";position:absolute;top:14px;left:0;right:0;text-align:center;color:#dce8f5;font-size:10px;letter-spacing:2px;opacity:.7}
+.subtitle-sample{max-width:100%;padding:7px 10px;border-radius:6px;background:rgba(0,0,0,.78);font-weight:800;line-height:1.2;text-align:center;overflow-wrap:anywhere;word-break:normal;text-shadow:0 1px 2px #000;font-size:clamp(13px,calc(var(--subtitle-size,42)*.42px),25px)}
+.subtitle-preview[data-position="atas"]{align-items:flex-start}
+.subtitle-preview[data-position="tengah"]{align-items:center}
+.subtitle-preview[data-position="bawah"]{align-items:flex-end}
+
 a{color:#55d6be}
 </style>
 </head>
@@ -72,6 +79,8 @@ a{color:#55d6be}
 <label class="field" for="subtitleColor">Warna tulisan</label>
 <select id="subtitleColor"><option value="putih" selected>Putih</option><option value="kuning">Kuning</option></select>
 <p class="small">Mode tempel permanen memerlukan FFmpeg dengan dukungan libass. Subtitle dibuat tebal dengan latar gelap dan margin aman. Berlaku untuk ekspor ZIP.</p>
+<div class="subtitle-preview" id="subtitlePreview" data-position="bawah" aria-label="Pratinjau tampilan subtitle"><div class="subtitle-sample" id="subtitleSample">Contoh subtitle video agar mudah dibaca dan tidak terpotong.</div></div>
+<p class="small" id="subtitlePreviewNote">Pratinjau mengikuti pengaturan di atas. Tampilan akhir dapat sedikit berbeda sesuai resolusi video.</p>
 <div id="segments"></div>
 <button type="button" onclick="addSegment()">+ Tambah klip</button>
 <button id="batchBtn" type="button" onclick="processBatch()">Buat semua klip (ZIP)</button>
@@ -104,6 +113,22 @@ a{color:#55d6be}
 </div>
 
 <script>
+function updateSubtitlePreview(){
+ const preview=document.getElementById('subtitlePreview');
+ const sample=document.getElementById('subtitleSample');
+ const position=document.getElementById('subtitlePosition').value;
+ const size=Number(document.getElementById('subtitleFontSize').value);
+ const color=document.getElementById('subtitleColor').value;
+ preview.dataset.position=position;
+ sample.style.setProperty('--subtitle-size',String(size));
+ sample.style.color=color==='kuning'?'#ffff00':'#ffffff';
+ sample.textContent='Contoh subtitle video agar mudah dibaca dan tidak terpotong.';
+}
+['subtitleMode','subtitleFontSize','subtitlePosition','subtitleColor'].forEach(id=>{
+ document.getElementById(id).addEventListener('change',updateSubtitlePreview);
+});
+updateSubtitlePreview();
+
 const fileInput=document.getElementById('videoFile');
 const preview=document.getElementById('preview');
 let resultUrl=null, batchUrl=null, previewUrl=null, segmentCount=0, sourceDuration=null, generatedSubtitleFile=null;
