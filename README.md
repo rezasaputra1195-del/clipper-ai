@@ -1,40 +1,49 @@
 # Clipper AI
 
-Aplikasi pemotong video MP4 yang dapat dijalankan langsung di Android menggunakan Termux + FFmpeg, tanpa server cloud berbayar.
+Clipper AI adalah proyek studio kliping video yang sedang dikembangkan. Antarmuka web dapat dibuka melalui browser dan dipasang sebagai PWA, tetapi pemrosesan serta ekspor MP4 saat ini masih membutuhkan backend yang menjalankan FFmpeg.
 
-## Menjalankan di HP Android
+## Status saat ini
 
-1. Instal Termux dari [sumber resmi Termux](https://github.com/termux/termux-app#installation) (F-Droid atau GitHub; hindari versi lama Play Store).
-2. Buka Termux, lalu tempel perintah ini:
+**Belum siap digunakan untuk memproses video dari situs publik.** GitHub Pages hanya menyajikan file website statis dan tidak menjalankan backend FFmpeg.
 
-```bash
-pkg update -y && pkg install -y curl && curl -fsSL https://raw.githubusercontent.com/rezasaputra1195-del/clipper-ai/pengembangan-clipper-ai/android/setup-termux.sh | bash
-```
+Yang sudah tersedia di kode:
+- Unggah video lokal dan pratinjau.
+- Pengaturan waktu mulai dan durasi klip (15–600 detik).
+- Pembagian klip manual atau berurutan, maksimal 20 klip dan maksimal 2 jam total hasil.
+- Pilihan rasio 9:16, 4:5, 3:4, dan 1:1 serta posisi crop atas/tengah/bawah.
+- Pemrosesan MP4 satu klip dan ekspor batch ZIP melalui backend.
+- Dukungan subtitle SRT pada ekspor batch, termasuk pilihan trek atau subtitle permanen (memerlukan FFmpeg dengan libass).
+- Saran momen, hook, caption, dan hashtag dari subtitle menggunakan heuristik teks.
 
-3. Setelah selesai, jalankan:
+## Yang belum tersedia
 
-```bash
-bash ~/clipper-ai/android/start-termux.sh
-```
+- Backend publik gratis yang sudah aktif dan teruji.
+- Pemrosesan MP4 langsung di browser Android tanpa backend.
+- Deteksi momen menarik dengan model AI semantik. Saran momen saat ini adalah heuristik subtitle, bukan pemahaman AI.
+- Transkripsi otomatis pada server publik. Endpoint transkripsi membutuhkan Faster-Whisper dan model yang dipasang di backend.
+- Impor langsung video dari tautan YouTube, TikTok, Instagram, Facebook, atau X.
+- Antrean pekerjaan untuk video berdurasi panjang.
 
-4. Biarkan Termux tetap terbuka. Buka Chrome dan kunjungi **http://127.0.0.1:8000**.
-5. Server lokal akan terdeteksi otomatis. Pilih video dari HP dan buat klip. Setiap klip minimal 15 menit.
-6. Tekan **Pasang di HP** untuk menambahkan aplikasi ke layar utama.
+## Cara menggunakan saat ini
 
-## Fitur kode saat ini
+Website dapat dibuka dari browser dan ditambahkan ke layar utama melalui fitur PWA. Namun, tombol pemrosesan dan ekspor membutuhkan alamat backend yang aktif. Jangan menganggap pemasangan PWA berarti pemrosesan video sudah tersedia secara offline.
 
-- Unggah video MP4/MOV/MKV/WebM dari penyimpanan HP.
-- Ekspor satu klip MP4 atau beberapa klip sekaligus dalam ZIP.
-- Durasi setiap klip minimal 15 menit, maksimal 2 jam; total ekspor batch maksimal 2 jam.
-- Rasio 9:16, 4:5, 3:4, dan 1:1; posisi crop atas/tengah/bawah.
-- Subtitle SRT dapat disertakan pada ekspor batch; subtitle bakar memerlukan FFmpeg dengan libass.
-- Transkripsi suara opsional dengan Faster-Whisper perlu instalasi model tambahan.
+Panduan Termux tidak lagi menjadi langkah yang disarankan untuk pengguna proyek ini. Tidak perlu menginstal Termux atau aplikasi terminal lain untuk mengikuti pengembangan.
 
-## Keterbatasan yang perlu diketahui
+## Batasan teknis dan biaya
 
-- Saran momen dan hook/caption/hashtag masih memakai heuristik subtitle, belum AI semantik.
-- Impor langsung dari tautan YouTube/TikTok/Instagram/Facebook/X belum tersedia. Gunakan file video yang kamu miliki atau berhak olah.
-- Pemrosesan video panjang di HP dapat lambat, menghangatkan perangkat, dan memerlukan ruang penyimpanan besar. Android dapat menghentikan proses jika Termux ditutup atau dibatasi baterainya.
-- GitHub Pages hanya menyajikan website; untuk ekspor, jalankan backend lokal dengan Termux seperti petunjuk di atas.
+Pengembangan repositori ini tidak memerlukan API AI berbayar, langganan, kartu pembayaran, atau uji coba berbayar. Meski demikian, pemrosesan video tetap memerlukan sumber daya komputasi.
 
-Tidak diperlukan kartu pembayaran, server cloud berbayar, API key, atau langganan untuk menjalankan mode lokal. Lihat [panduan backend](backend/README.md) untuk detail dan pengujian.
+Pemrosesan di browser menggunakan WebAssembly bukan pengganti yang setara untuk FFmpeg native pada perangkat lemah: dokumentasi ffmpeg.wasm mencatat performa yang jauh lebih lambat daripada FFmpeg native dan batas ukuran input WebAssembly. Karena itu, pemrosesan video 1–2 jam langsung di browser Android belum dapat dijanjikan aman atau stabil. Lihat [hasil pengukuran performa ffmpeg.wasm](https://github.com/ffmpegwasm/ffmpeg.wasm/blob/main/apps/website/docs/performance.md) dan [FAQ ffmpeg.wasm](https://github.com/ffmpegwasm/ffmpeg.wasm/blob/main/apps/website/docs/faq.md).
+
+Tidak ada layanan hosting gratis yang diklaim aktif sebelum benar-benar diuji. Jangan memasukkan kartu pembayaran atau mengaktifkan uji coba berbayar untuk proyek ini.
+
+## Pengujian
+
+Pengujian otomatis backend dijalankan melalui GitHub Actions pada cabang pengembangan. Pengujian tersebut memeriksa logika dan validasi, bukan pengujian render video nyata di HP Android.
+
+## Pengembangan
+
+- Cabang pengembangan: `pengembangan-clipper-ai`
+- Perubahan tidak digabungkan ke `main` tanpa persetujuan pengguna.
+- Lihat [panduan backend](backend/README.md) untuk endpoint, kebutuhan FFmpeg, dan detail pengujian.
