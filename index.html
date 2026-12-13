@@ -234,13 +234,13 @@ async function processClip(){
  finally{btn.disabled=false;}
 }
 
-function addSegment(start=0,duration=30){
+function addSegment(start=0,duration=900){
  const container=document.getElementById('segments');
  if(segmentCount>=20){alert('Maksimal 20 klip.');return;}
  segmentCount++;
  const row=document.createElement('div');
  row.className='notice';row.style.margin='8px 0';
- row.innerHTML='<strong>Klip '+segmentCount+'</strong><label class="field">Mulai (detik)</label><input type="number" class="seg-start" min="0" step="0.1" value="'+start+'"><label class="field">Durasi (detik, maks. 600)</label><input type="number" class="seg-duration" min="1" max="600" step="1" value="'+duration+'"><button type="button" class="remove-segment" style="background:#8b3d50">Hapus klip ini</button>';
+ row.innerHTML='<strong>Klip '+segmentCount+'</strong><label class="field">Mulai (detik)</label><input type="number" class="seg-start" min="0" step="0.1" value="'+start+'"><label class="field">Durasi (detik, minimal 900 / 15 menit)</label><input type="number" class="seg-duration" min="900" max="7200" step="1" value="'+duration+'"><button type="button" class="remove-segment" style="background:#8b3d50">Hapus klip ini</button>';
  row.querySelector('.remove-segment').addEventListener('click',()=>{row.remove();segmentCount--;renumberSegments();});
  container.appendChild(row);
  renumberSegments();
