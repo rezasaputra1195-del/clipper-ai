@@ -99,3 +99,29 @@ Jangan masukkan kartu pembayaran, memulai uji coba berbayar, atau menambahkan ku
 - Antarmuka menampilkan pratinjau subtitle yang mengikuti pilihan ukuran, posisi, dan warna.
 - Teks ASS dibungkus menjadi baris lebih pendek dan tidak lagi dibatasi hanya tiga baris, agar kata-kata pada cue panjang tidak sengaja dibuang.
 - Pratinjau adalah gambaran visual; hasil akhir tetap bergantung pada resolusi video dan dukungan font/rendering FFmpeg.
+
+
+## Menjalankan Clipper AI langsung di Android (tanpa biaya server)
+
+Mode Android menjalankan antarmuka dan FFmpeg pada HP yang sama. Tidak membutuhkan server cloud, kartu pembayaran, API key, atau layanan AI berbayar. Performa bergantung pada prosesor, RAM, baterai, dan ruang kosong HP; video panjang dapat memerlukan waktu lama.
+
+1. Pasang Termux dari F-Droid atau sumber resmi Termux. Jangan gunakan versi lama dari Play Store.
+2. Buka Termux dan jalankan:
+
+```bash
+pkg update -y && pkg install -y curl && curl -fsSL https://raw.githubusercontent.com/rezasaputra1195-del/clipper-ai/pengembangan-clipper-ai/android/setup-termux.sh | bash
+```
+
+3. Setelah instalasi selesai, jalankan:
+
+```bash
+bash ~/clipper-ai/android/start-termux.sh
+```
+
+4. Biarkan Termux terbuka. Di Chrome HP, buka **http://127.0.0.1:8000**.
+5. Status server akan diperiksa ke alamat lokal secara otomatis. Pilih video dari HP dan gunakan fitur ekspor.
+6. Gunakan tombol **Pasang di HP** untuk menambahkan antarmuka lokal ke layar utama.
+
+Server hanya mendengarkan pada 127.0.0.1 (HP itu sendiri), bukan pada jaringan publik. File sementara disimpan di folder privat Termux. Hasil MP4/ZIP diunduh melalui browser.
+
+**Perhatian:** jangan tutup Termux saat pemrosesan berlangsung. Android dapat menghentikan proses latar belakang; bila perlu, atur baterai Termux ke penggunaan tanpa pembatasan. Sisakan ruang penyimpanan yang cukup. Coba dahulu video 15 menit sebelum video 1–2 jam. Tautan YouTube/TikTok/Instagram/Facebook belum dapat diimpor langsung; unggah file video yang sudah tersimpan dan memang boleh kamu olah.
