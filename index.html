@@ -128,6 +128,8 @@ $('exportBtn').onclick=async()=>{
   const waitSeek=()=>new Promise((resolve,reject)=>{const done=()=>{v.removeEventListener('seeked',done);resolve();};v.addEventListener('seeked',done,{once:true});setTimeout(()=>{v.removeEventListener('seeked',done);resolve();},5000);});
   for(let i=0;i<total;i++){
    const start=sceneMode?detectedStarts[i]:i*seconds,end=Math.min(v.duration,start+seconds);activeClipStart=start;activeClipEnd=end;v.pause();v.currentTime=start;await waitSeek();await new Promise(r=>setTimeout(r,150));draw();
+   const thumbBlob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.9));
+   if(thumbBlob){const thumbUrl=URL.createObjectURL(thumbBlob),thumb=document.createElement('a');thumb.href=thumbUrl;thumb.download='thumbnail-'+String(i+1).padStart(2,'0')+'.jpg';thumb.textContent='Unduh thumbnail klip '+(i+1)+' (JPG)';thumb.style.display='inline-block';thumb.style.margin='8px';thumb.style.color='#ffd166';$('downloads').appendChild(thumb);}
    const chunks=[];recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
    const stopped=new Promise(resolve=>recorder.onstop=resolve);recorder.start(1000);v.muted=false;
    await v.play();
