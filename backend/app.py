@@ -76,6 +76,37 @@ def require_binary(name: str) -> str:
     return binary
 
 
+def normalize_batch_segments(raw_segments: str) -> list[tuple[float, float]]:
+    """Validate untrusted JSON clip ranges before creating any files or running FFmpeg."""
+    try:
+        segments = json.loads(raw_segments)
+    except (TypeError, json.JSONDecodeError):
+        raise HTTPException(status_code=422, detail="Daftar klip harus berupa JSON yang valid.")
+    if not isinstance(segments, list) or not 1 <= len(segments) <= 20:
+        raise HTTPException(status_code=422, detail="Pilih antara 1 sampai 20 klip.")
+
+    normalized = []
+    total_duration = 0.0
+    for item in segments:
+        if not isinstance(item, dict):
+            raise HTTPException(status_code=422, detail="Format setiap klip tidak valid.")
+        start_value = item.get("start_seconds")
+        duration_value = item.get("duration_seconds")
+        if type(start_value) not in (int, float) or type(duration_value) not in (int, float):
+            raise HTTPException(status_code=422, detail="Waktu mulai dan durasi setiap klip harus berupa angka.")
+        start = float(start_value)
+        duration = float(duration_value)
+        if not math.isfinite(start) or not math.isfinite(duration):
+            raise HTTPException(status_code=422, detail="Waktu dan durasi setiap klip harus berupa angka yang valid.")
+        if start < 0 or duration <= 0 or duration > 600:
+            raise HTTPException(status_code=422, detail="Durasi tiap klip harus di atas 0 dan maksimal 600 detik.")
+        total_duration += duration
+        normalized.append((start, duration))
+    if total_duration > 1800:
+        raise HTTPException(status_code=422, detail="Total durasi hasil maksimal 30 menit per proses.")
+    return normalized
+
+
 
 SRT_TIMESTAMP = re.compile(r"^\s*(\d{2}):([0-5]\d):([0-5]\d)[,.](\d{3})\s*-->\s*(\d{2}):([0-5]\d):([0-5]\d)[,.](\d{3})(?:\s+.*)?$")
 ENGAGEMENT_TERMS = (
@@ -572,30 +603,7 @@ async def process_batch(
     if suffix not in {".mp4", ".mov", ".m4v", ".webm", ".mkv"}:
         raise HTTPException(status_code=415, detail="Format video belum didukung.")
 
-    try:
-        segments = json.loads(segments_json)
-    except (TypeError, json.JSONDecodeError):
-        raise HTTPException(status_code=422, detail="Daftar klip harus berupa JSON yang valid.")
-    if not isinstance(segments, list) or not 1 <= len(segments) <= 20:
-        raise HTTPException(status_code=422, detail="Pilih antara 1 sampai 20 klip.")
-    normalized = []
-    total_duration = 0.0
-    for item in segments:
-        if not isinstance(item, dict):
-            raise HTTPException(status_code=422, detail="Format setiap klip tidak valid.")
-        try:
-            start = float(item["start_seconds"])
-            duration = float(item["duration_seconds"])
-        except (KeyError, TypeError, ValueError):
-            raise HTTPException(status_code=422, detail="Setiap klip perlu waktu mulai dan durasi.")
-        if not math.isfinite(start) or not math.isfinite(duration):
-            raise HTTPException(status_code=422, detail="Waktu dan durasi setiap klip harus berupa angka yang valid.")
-        if start < 0 or duration <= 0 or duration > 600:
-            raise HTTPException(status_code=422, detail="Durasi tiap klip harus di atas 0 dan maksimal 600 detik.")
-        total_duration += duration
-        normalized.append((start, duration))
-    if total_duration > 1800:
-        raise HTTPException(status_code=422, detail="Total durasi hasil maksimal 30 menit per proses.")
+    normalized = normalize_batch_segments(segments_json)
 
     INPUT_DIR.mkdir(parents=True, exist_ok=True)
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
