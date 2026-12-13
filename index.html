@@ -44,8 +44,8 @@ a{color:#55d6be}
 <h3>2. Pengaturan klip</h3>
 <label class="field" for="start">Waktu mulai (detik)</label>
 <input type="number" id="start" value="0" min="0" step="0.1">
-<label class="field" for="duration">Durasi klip (detik, maksimal 600 detik per klip)</label>
-<input type="number" id="duration" value="30" min="1" max="600" step="1">
+<label class="field" for="duration">Durasi klip (detik, minimal 900 detik / 15 menit)</label>
+<input type="number" id="duration" value="900" min="900" max="7200" step="1">
 <label class="field" for="ratio">Format video</label>
 <select id="ratio">
 <option value="9:16">9:16 — TikTok / Reels / Shorts</option>
@@ -67,11 +67,11 @@ a{color:#55d6be}
 <a id="downloadLink" hidden>Unduh hasil MP4</a>
 <hr style="border-color:#526078;margin:20px 0">
 <h3>Buat beberapa klip sekaligus</h3>
-<p class="small">Atur jumlah klip dan durasi, lalu bagi otomatis secara berurutan dari awal video. Maksimal 20 klip, 10 menit per klip, dan 30 menit total hasil. Ini pembagian waktu, bukan AI pencari momen.</p>
+<p class="small">Atur jumlah klip dan durasi, lalu bagi otomatis secara berurutan dari awal video. Maksimal 20 klip, minimal 15 menit per klip, dan 2 jam total hasil. Ini pembagian waktu, bukan AI pencari momen.</p>
 <label class="field" for="autoCount">Jumlah klip</label>
-<input type="number" id="autoCount" min="1" max="20" value="5">
+<input type="number" id="autoCount" min="1" max="20" value="2">
 <label class="field" for="autoDuration">Durasi setiap klip (detik)</label>
-<input type="number" id="autoDuration" min="1" max="600" value="30">
+<input type="number" id="autoDuration" min="900" max="7200" value="900">
 <button type="button" onclick="autoSplitSegments()">Buat sesuai jumlah pilihan</button>
 <button type="button" onclick="autoSplitMaximum()">Buat sebanyak mungkin</button>
 <p class="small" id="autoSplitStatus">Pilih video agar durasinya terbaca, lalu tentukan pembagian klip.</p>
@@ -250,9 +250,9 @@ function autoSplitSegments(){
  const duration=Number(document.getElementById('autoDuration').value);
  const status=document.getElementById('autoSplitStatus');
  if(!Number.isInteger(count)||count<1||count>20){status.textContent='Jumlah klip harus 1 sampai 20.';return;}
- if(!Number.isFinite(duration)||duration<1||duration>600){status.textContent='Durasi setiap klip harus 1 sampai 600 detik.';return;}
+ if(!Number.isFinite(duration)||duration<900||duration>7200){status.textContent='Durasi setiap klip minimal 15 menit dan maksimal 2 jam.';return;}
  const total=count*duration;
- if(total>1800){status.textContent='Total durasi hasil maksimal 30 menit. Kurangi jumlah klip atau durasinya.';return;}
+ if(total>7200){status.textContent='Total durasi hasil maksimal 2 jam. Kurangi jumlah klip atau durasinya.';return;}
  if(sourceDuration===null){status.textContent='Durasi video belum terbaca. Pilih video yang dapat diputar terlebih dahulu.';return;}
  if(total>sourceDuration+0.05){status.textContent='Video hanya '+formatTime(sourceDuration)+'. Total pembagian yang diminta '+formatTime(total)+' terlalu panjang.';return;}
  document.getElementById('segments').innerHTML='';
@@ -263,10 +263,10 @@ function autoSplitSegments(){
 function autoSplitMaximum(){
  const duration=Number(document.getElementById('autoDuration').value);
  const status=document.getElementById('autoSplitStatus');
- if(!Number.isFinite(duration)||duration<1||duration>600){status.textContent='Durasi setiap klip harus 1 sampai 600 detik.';return;}
+ if(!Number.isFinite(duration)||duration<900||duration>7200){status.textContent='Durasi setiap klip minimal 15 menit dan maksimal 2 jam.';return;}
  if(sourceDuration===null||!Number.isFinite(sourceDuration)||sourceDuration<=0){status.textContent='Pilih video yang durasinya dapat dibaca terlebih dahulu.';return;}
- const usableDuration=Math.min(sourceDuration,1800);
- const count=Math.min(20,Math.ceil(usableDuration/duration));
+ const usableDuration=Math.min(sourceDuration,7200);
+ const count=Math.min(20,Math.floor(usableDuration/duration),Math.floor(7200/duration));
  if(count<1){status.textContent='Durasi video terlalu pendek untuk membuat klip.';return;}
  document.getElementById('segments').innerHTML='';
  segmentCount=0;
@@ -274,11 +274,11 @@ function autoSplitMaximum(){
  for(let i=0;i<count;i++){
   const remaining=usableDuration-i*duration;
   const clipDuration=Math.min(duration,remaining);
-  if(clipDuration<1)break;
+  if(clipDuration<900)break;
   addSegment(i*duration,Number(clipDuration.toFixed(2)));
   createdDuration+=clipDuration;
  }
- status.textContent=segmentCount+' klip dibuat sebanyak mungkin berdasarkan durasi pilihan. Total hasil '+formatTime(createdDuration)+'. Batas saat ini 20 klip dan 30 menit total. Kamu bisa mengubah waktu tiap klip.';
+ status.textContent=segmentCount+' klip dibuat sebanyak mungkin berdasarkan durasi pilihan. Total hasil '+formatTime(createdDuration)+'. Batas saat ini 20 klip dan 2 jam total, dengan durasi minimal 15 menit per klip. Kamu bisa mengubah waktu tiap klip.';
 }
 function renumberSegments(){
  document.querySelectorAll('#segments .notice').forEach((row,i)=>{row.querySelector('strong').textContent='Klip '+(i+1);});
@@ -290,8 +290,8 @@ async function processBatch(){
  if(!base){status.textContent='Server belum dipasang. Fitur ZIP belum dapat dijalankan.';return;}
  if(rows.length<1||rows.length>20){alert('Tambahkan 1 sampai 20 klip.');return;}
  const segments=rows.map(row=>({start_seconds:Number(row.querySelector('.seg-start').value),duration_seconds:Number(row.querySelector('.seg-duration').value)}));
- if(segments.some(s=>!Number.isFinite(s.start_seconds)||s.start_seconds<0||!Number.isFinite(s.duration_seconds)||s.duration_seconds<=0||s.duration_seconds>600)){alert('Periksa waktu mulai dan durasi setiap klip.');return;}
- if(segments.reduce((sum,s)=>sum+s.duration_seconds,0)>1800){alert('Total durasi hasil maksimal 30 menit.');return;}
+ if(segments.some(s=>!Number.isFinite(s.start_seconds)||s.start_seconds<0||!Number.isFinite(s.duration_seconds)||s.duration_seconds<900||s.duration_seconds>7200)){alert('Periksa waktu mulai dan durasi setiap klip.');return;}
+ if(segments.reduce((sum,s)=>sum+s.duration_seconds,0)>1800){alert('Total durasi hasil maksimal 2 jam.');return;}
  if(sourceDuration!==null&&segments.some(s=>!validateRange(s.start_seconds,s.duration_seconds))){alert('Ada klip yang melewati durasi video ('+formatTime(sourceDuration)+'). Periksa waktu mulai dan durasinya.');return;}
  const data=new FormData();data.append('video',file);data.append('segments_json',JSON.stringify(segments));data.append('aspect_ratio',document.getElementById('ratio').value);data.append('crop_position',document.getElementById('cropPosition').value);
   const subtitleFile=document.getElementById('subtitleFile').files[0]||generatedSubtitleFile;
