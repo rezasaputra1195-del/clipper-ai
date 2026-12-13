@@ -47,11 +47,8 @@ Kirim multipart form ke `/clips/process`:
 - `duration_seconds`: durasi klip, lebih dari 0 hingga 600 detik.
 - `aspect_ratio`: `9:16`, `4:5`, `3:4`, atau `1:1`.
 - `crop_position`: `atas`, `tengah`, atau `bawah` (default tengah).
-- `subtitles`: file SRT UTF-8 opsional.
-- `subtitle_mode`: `track` (default) atau `burn` (teks permanen pada gambar; perlu filter FFmpeg libass).
-- `subtitle_font_size`: 24–60 (default 42).
-- `subtitle_position`: `atas`, `tengah`, atau `bawah` (default bawah).
-- `subtitle_color`: `putih` atau `kuning` (default putih).
+
+Endpoint satu klip belum menerima opsi subtitle. Untuk ekspor dengan trek subtitle atau subtitle permanen, gunakan endpoint batch `/clips/batch`.
 
 ## Endpoint banyak klip
 
