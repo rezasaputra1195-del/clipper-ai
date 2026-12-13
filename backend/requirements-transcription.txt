@@ -1,0 +1,3 @@
+# Optional CPU transcription support. Install only when enabling /clips/transcribe.
+-r requirements.txt
+faster-whisper>=1.1,<2.0
