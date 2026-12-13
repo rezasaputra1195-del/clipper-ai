@@ -98,12 +98,12 @@ def normalize_batch_segments(raw_segments: str) -> list[tuple[float, float]]:
         duration = float(duration_value)
         if not math.isfinite(start) or not math.isfinite(duration):
             raise HTTPException(status_code=422, detail="Waktu dan durasi setiap klip harus berupa angka yang valid.")
-        if start < 0 or duration <= 0 or duration > 600:
-            raise HTTPException(status_code=422, detail="Durasi tiap klip harus di atas 0 dan maksimal 600 detik.")
+        if start < 0 or duration < 900 or duration > 7200:
+            raise HTTPException(status_code=422, detail="Durasi setiap klip minimal 15 menit dan maksimal 2 jam.")
         total_duration += duration
         normalized.append((start, duration))
-    if total_duration > 1800:
-        raise HTTPException(status_code=422, detail="Total durasi hasil maksimal 30 menit per proses.")
+    if total_duration > 7200:
+        raise HTTPException(status_code=422, detail="Total durasi seluruh hasil maksimal 2 jam per proses.")
     return normalized
 
 
@@ -299,7 +299,7 @@ def write_styled_ass(source_srt: str, destination: Path, clip_start: float,
 async def suggest_clips(
     subtitles: UploadFile = File(...),
     video_duration: float = Form(..., gt=0),
-    clip_duration: float = Form(30, gt=0, le=600),
+    clip_duration: float = Form(900, ge=900, le=7200),
     max_clips: int = Form(10, ge=1, le=20),
 ):
     """Suggest promising time ranges from a user-provided SRT transcript using transparent keyword heuristics."""
@@ -307,7 +307,7 @@ async def suggest_clips(
         raise HTTPException(status_code=422, detail="Durasi video tidak valid.")
     if video_duration > 24 * 3600:
         raise HTTPException(status_code=422, detail="Durasi video maksimal 24 jam untuk analisis subtitle.")
-    max_clips = min(max_clips, max(1, int(1800 // clip_duration)))
+    max_clips = min(max_clips, max(1, int(7200 // clip_duration)))
     if Path(subtitles.filename or "").suffix.lower() != ".srt":
         await subtitles.close()
         raise HTTPException(status_code=415, detail="Unggah subtitle berformat .srt.")
@@ -388,9 +388,10 @@ def health():
         "limits": {
             "max_upload_bytes": MAX_UPLOAD_BYTES,
             "max_transcription_seconds": 7200,
-            "max_clip_seconds": 600,
+            "min_clip_seconds": 900,
+            "max_clip_seconds": 7200,
             "max_batch_clips": 20,
-            "max_batch_output_seconds": 1800,
+            "max_batch_output_seconds": 7200,
         },
     }
 
@@ -498,7 +499,7 @@ async def transcribe_video(video: UploadFile = File(...)):
 async def process_clip(
     video: UploadFile = File(...),
     start_seconds: float = Form(..., ge=0),
-    duration_seconds: float = Form(..., gt=0, le=600),
+    duration_seconds: float = Form(..., ge=900, le=7200),
     aspect_ratio: Literal["9:16", "4:5", "3:4", "1:1"] = Form("9:16"),
     crop_position: Literal["atas", "tengah", "bawah"] = Form("tengah"),
 ):
