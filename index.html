@@ -1,102 +1,41 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Clipper AI</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><title>AutoClip AI — Studio Video</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#101827;color:white;font-family:Arial,sans-serif;padding:20px}
-header{text-align:center;padding:20px}
-header h1{color:#55d6be;margin-bottom:5px}
-.card{background:#1c293b;padding:18px;border-radius:15px;margin:15px 0}
-button,.upload{background:#16a68a;color:white;border:0;padding:13px;border-radius:9px;font-weight:bold;width:100%;margin-top:10px;display:block;text-align:center}
-input,textarea{width:100%;padding:12px;border-radius:8px;border:1px solid #526078;background:#101827;color:white;margin-top:8px}
-video{width:100%;max-height:360px;background:#000;border-radius:10px;margin-top:12px}
-.small{color:#b6c3d5;font-size:13px;line-height:1.5}
-#hookResult{font-size:18px;font-weight:bold;color:#55d6be}
-</style>
-</head>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#172337;--muted:#a9b8cb;--accent:#39d6b0;--line:#30425a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f6f8fb;font:15px system-ui,Arial;padding:16px;max-width:760px;margin:auto}
+header{text-align:center;padding:12px 0 18px}h1{margin:0;color:var(--accent);font-size:28px}header p,.hint{color:var(--muted);font-size:13px;line-height:1.5}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
+h2{font-size:17px;margin:0 0 12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 5px}
+input,select,textarea{width:100%;background:#0c1728;color:white;border:1px solid #40536d;border-radius:9px;padding:11px;font:inherit}
+textarea{min-height:76px;resize:vertical}button{width:100%;padding:13px;border:0;border-radius:10px;background:var(--accent);color:#06251e;font-weight:800;font-size:15px;margin-top:12px}
+button.secondary{background:#263b55;color:white;border:1px solid #50647e}
+video{width:100%;max-height:380px;background:#000;border-radius:10px;margin-top:12px}
+.previewWrap{position:relative;background:#000;border-radius:12px;overflow:hidden;margin-top:10px}
+.previewWrap video{display:block;margin:0;max-height:440px}
+#overlayPreview{position:absolute;left:6%;right:6%;top:10%;text-align:center;font-weight:900;font-size:clamp(18px,5vw,32px);text-shadow:0 2px 8px #000,2px 2px #000;pointer-events:none;overflow-wrap:anywhere}
+#subPreview{position:absolute;bottom:12%;left:5%;right:5%;text-align:center;font-weight:800;font-size:clamp(14px,4vw,23px);color:#fff;text-shadow:0 2px 6px #000}
+.status{padding:10px;border-radius:9px;background:#102d2a;color:#a8f5df;font-size:13px;line-height:1.5}
+small{color:var(--muted)}.pill{display:inline-block;padding:5px 9px;background:#263b55;border-radius:99px;font-size:12px;color:#d8e5f5;margin:3px}
+@media(max-width:480px){body{padding:10px}.grid{grid-template-columns:1fr 1fr}.card{padding:13px}}
+</style></head>
 <body>
-<header>
-<h1>✂ CLIPPER AI</h1>
-<p class="small">Studio kliping video untuk TikTok</p>
-</header>
-
-<div class="card">
-<h3>1. Pilih video</h3>
-<input type="file" id="videoFile" accept="video/*">
-<video id="preview" controls playsinline></video>
-<p class="small" id="fileInfo">Belum ada video dipilih.</p>
-</div>
-
-<div class="card">
-<h3>2. Buat hook video</h3>
-<p class="small">Masukkan topik atau isi pembicaraan video.</p>
-<textarea id="topic" rows="3" placeholder="Contoh: Tips sukses memulai usaha..."></textarea>
-<button onclick="makeHook()">Buat hook otomatis</button>
-<p id="hookResult"></p>
-<button onclick="copyHook()">Salin teks hook</button>
-</div>
-
-<div class="card">
-<h3>3. Pengaturan klip</h3>
-<label>Waktu mulai (detik)</label>
-<input type="number" id="start" value="0" min="0">
-<label>Durasi klip (detik)</label>
-<input type="number" id="duration" value="30" min="1">
-<p class="small">Pengaturan ini disiapkan untuk proses pemotongan video pada tahap berikutnya.</p>
-</div>
-
-<div class="card">
-<h3>4. Caption TikTok</h3>
-<textarea id="caption" rows="3" placeholder="Caption video..."></textarea>
-<button onclick="copyCaption()">Salin caption</button>
-</div>
-
-<div class="card">
-<h3>Status aplikasi</h3>
-<p class="small" id="status">Aplikasi siap menerima video.</p>
-<p class="small">Versi awal: pemilihan video dan pembuatan hook berbasis topik. Pemrosesan AI, pemotongan, dan ekspor MP4 memerlukan tahap backend berikutnya.</p>
-</div>
-
+<header><h1>✂ AUTOCLIP AI</h1><p>Studio kliping video • Tampilan ramah HP Android</p><span class="pill">Hook</span><span class="pill">Subtitle</span><span class="pill">Overlay</span><span class="pill">Transisi</span></header>
+<section class="card"><h2>1. Masukkan video</h2><input id="file" type="file" accept="video/*"><p class="hint" id="info">Pilih video dari penyimpanan HP. Pratinjau akan muncul di bawah.</p><div class="previewWrap"><video id="video" controls playsinline></video><div id="overlayPreview"></div><div id="subPreview"></div></div></section>
+<section class="card"><h2>2. Hook pembuka otomatis</h2><label>Topik atau inti isi video (agar hook tidak menyesatkan)</label><textarea id="topic" placeholder="Contoh: pembicaraan tentang tips merawat mobil bekas..."></textarea><div class="grid"><div><label>Gaya hook</label><select id="style"><option value="penasaran">Bikin penasaran</option><option value="edukatif">Edukatif</option><option value="lucu">Lucu</option><option value="dramatis">Dramatis</option><option value="tegas">Tegas</option></select></div><div><label>Jumlah pilihan</label><select id="hookCount"><option>3</option><option>5</option></select></div></div><button id="makeHook">Buat pilihan hook</button><div id="hooks" class="hint"></div><label>Hook terpilih / teks overlay</label><input id="hookText" placeholder="Pilih hasil hook atau ketik sendiri"><button class="secondary" id="applyHook">Tampilkan di pratinjau</button></section>
+<section class="card"><h2>3. Pengaturan klip</h2><div class="grid"><div><label>Durasi per klip (detik)</label><input id="duration" type="number" min="5" max="600" value="30"></div><div><label>Jumlah klip</label><select id="count"><option value="auto">Sebanyak mungkin (otomatis)</option><option>1</option><option>3</option><option>5</option><option>10</option></select></div><div><label>Format video</label><select id="ratio"><option value="9:16">Vertikal 9:16 (TikTok/Reels)</option><option value="16:9">Horizontal 16:9 (YouTube)</option><option value="1:1">Kotak 1:1</option><option value="4:5">Portrait 4:5</option></select></div><div><label>Resolusi target</label><select id="quality"><option>720p</option><option selected>1080p</option><option>4K</option></select></div></div><p class="hint">Pengaturan ini disimpan sebagai preferensi proyek. Pemotongan otomatis berbasis momen terbaik dan ekspor MP4 belum aktif pada versi ini.</p></section>
+<section class="card"><h2>4. Subtitle dan elemen layar</h2><label>Teks subtitle / kalimat penting</label><textarea id="subtitle" placeholder="Masukkan teks subtitle untuk pratinjau..."></textarea><label>Elemen tambahan</label><div class="grid"><div><select id="overlay"><option>Judul animasi</option><option>CTA Follow / Like / Subscribe</option><option>Watermark / logo</option><option>Progress bar</option><option>Emoji / stiker</option><option>Tanpa elemen</option></select></div><div><select id="position"><option value="top">Posisi atas</option><option value="center">Posisi tengah</option><option value="bottom">Posisi bawah</option></select></div></div><button class="secondary" id="applyOverlay">Perbarui pratinjau overlay</button></section>
+<section class="card"><h2>5. Transisi</h2><div class="grid"><div><label>Jenis transisi</label><select id="transition"><option>Fade</option><option>Zoom</option><option>Slide kiri</option><option>Slide kanan</option><option>Swipe</option><option>Blur</option><option>Glitch</option><option>Flash</option><option>Whip pan</option><option>Tanpa transisi</option></select></div><div><label>Intensitas</label><select id="intensity"><option>Halus</option><option selected>Normal</option><option>Kuat</option></select></div></div><p class="hint">Pilihan transisi dicatat untuk pengaturan proyek; efek transisi pada file hasil belum dirender.</p></section>
+<section class="card"><h2>6. Caption dan deskripsi</h2><textarea id="caption" placeholder="Caption untuk unggahan..."></textarea><button class="secondary" id="copyCaption">Salin caption</button></section>
+<section class="card"><h2>Status pengerjaan</h2><div class="status" id="status">Antarmuka editor sudah dimuat. Pilih video untuk melihat pratinjau.</div><p class="hint">Catatan jujur: ini tahap antarmuka editor yang berjalan di browser. Analisis isi video oleh AI, subtitle otomatis dari audio, pemilihan momen terbaik, pemotongan banyak klip, render overlay/transisi, dan ekspor MP4 membutuhkan backend pemrosesan video serta layanan AI. Fitur tersebut belum boleh dianggap aktif sebelum server dipasang dan diuji.</p></section>
 <script>
-const fileInput=document.getElementById('videoFile');
-const preview=document.getElementById('preview');
-
-fileInput.addEventListener('change',()=>{
- const file=fileInput.files[0];
- if(!file)return;
- preview.src=URL.createObjectURL(file);
- document.getElementById('fileInfo').textContent=
- file.name+" • "+(file.size/1024/1024).toFixed(1)+" MB";
- document.getElementById('status').textContent="Video berhasil dipilih.";
-});
-
-function makeHook(){
- const topic=document.getElementById('topic').value.trim();
- if(!topic){alert("Masukkan topik video terlebih dahulu.");return;}
- const hooks=[
- "Jangan lewatkan hal penting tentang "+topic+"!",
- "Ternyata ini yang perlu kamu tahu tentang "+topic+"!",
- "Simak sampai selesai, ini penting: "+topic+"!",
- "Banyak orang belum tahu fakta tentang "+topic+"!"
- ];
- const result=hooks[Math.floor(Math.random()*hooks.length)];
- document.getElementById('hookResult').textContent=result;
- document.getElementById('caption').value=
- result+"\n\n#TikTok #FYP #ClipperAI";
-}
-function copyHook(){
- const text=document.getElementById('hookResult').textContent;
- if(!text){alert("Buat hook terlebih dahulu.");return;}
- navigator.clipboard.writeText(text).then(()=>alert("Hook berhasil disalin."));
-}
-function copyCaption(){
- const text=document.getElementById('caption').value;
- navigator.clipboard.writeText(text).then(()=>alert("Caption berhasil disalin."));
-}
-</script>
-</body>
-</html>
+const $=id=>document.getElementById(id), video=$('video');
+$('file').addEventListener('change',()=>{const f=$('file').files[0];if(!f)return;video.src=URL.createObjectURL(f);$('info').textContent=f.name+' • '+(f.size/1048576).toFixed(1)+' MB';$('status').textContent='Video berhasil dimuat untuk pratinjau lokal.';});
+$('makeHook').onclick=()=>{const t=$('topic').value.trim();if(!t){$('status').textContent='Isi topik video terlebih dahulu.';return;}const style=$('style').value;let a=[];if(style==='penasaran')a=['Ada satu hal penting tentang '+t+' yang sering terlewat.','Sebelum kamu mencoba '+t+', simak ini dulu.','Kenapa '+t+' bisa jadi penting? Ini penjelasannya.'];else if(style==='edukatif')a=['Ini hal yang perlu dipahami tentang '+t+'.','Mari pahami '+t+' dengan cara sederhana.','Tiga hal penting seputar '+t+'.'];else if(style==='lucu')a=['Jangan sampai salah langkah saat membahas '+t+'.','Kalau kamu pernah mengalami '+t+', kamu pasti paham.','Ternyata '+t+' bisa dibahas seseru ini.'];else if(style==='dramatis')a=['Satu detail tentang '+t+' bisa mengubah cara pandangmu.','Jangan abaikan hal penting dalam '+t+'.','Ada pelajaran besar dari '+t+'.'];else a=['Perhatikan baik-baik: '+t+'.','Jangan asal melakukan '+t+'.','Ini yang wajib kamu ketahui tentang '+t+'.'];a=a.slice(0,Number($('hookCount').value));$('hooks').innerHTML='';a.forEach(s=>{const b=document.createElement('button');b.className='secondary';b.textContent=s;b.onclick=()=>{$('hookText').value=s;$('overlayPreview').textContent=s;};$('hooks').appendChild(b);});$('caption').value=a[0]+'\n\n#konten #edukasi';$('status').textContent='Pilihan hook dibuat dari topik yang kamu masukkan (belum dianalisis dari isi video).';};
+$('applyHook').onclick=()=>{$('overlayPreview').textContent=$('hookText').value;$('status').textContent='Teks hook ditampilkan pada pratinjau.';};
+$('applyOverlay').onclick=()=>{const p=$('position').value;$('overlayPreview').style.top=p==='top'?'10%':p==='center'?'45%':'auto';$('overlayPreview').style.bottom=p==='bottom'?'20%':'auto';$('subPreview').textContent=$('subtitle').value;$('status').textContent='Pratinjau overlay diperbarui. Elemen belum dibakar ke file video.';};
+$('copyCaption').onclick=async()=>{try{await navigator.clipboard.writeText($('caption').value);$('status').textContent='Caption disalin.';}catch(e){$('status').textContent='Tidak bisa menyalin otomatis di browser ini.';}};
+</script></body></html>
