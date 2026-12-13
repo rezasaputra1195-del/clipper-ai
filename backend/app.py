@@ -43,6 +43,8 @@ BASE_DIR = Path(os.getenv("CLIPPER_WORK_DIR", tempfile.gettempdir())) / "clipper
 INPUT_DIR = BASE_DIR / "input"
 OUTPUT_DIR = BASE_DIR / "output"
 MAX_UPLOAD_BYTES = int(os.getenv("CLIPPER_MAX_UPLOAD_BYTES", str(2 * 1024**3)))
+PROCESS_TIMEOUT_SECONDS = int(os.getenv("CLIPPER_PROCESS_TIMEOUT_SECONDS", "14400"))
+FFMPEG_PRESET = os.getenv("CLIPPER_FFMPEG_PRESET", "veryfast")
 TRANSCRIPTION_MODEL = None
 TRANSCRIPTION_MODEL_LOCK = threading.Lock()
 
@@ -559,10 +561,10 @@ async def process_clip(
             [ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
              "-ss", str(start_seconds), "-i", str(source_path),
              "-t", str(duration_seconds), "-vf", vf,
-             "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+             "-c:v", "libx264", "-preset", FFMPEG_PRESET, "-crf", "23",
              "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart",
              str(output_path)],
-            capture_output=True, text=True, timeout=1800, check=False,
+            capture_output=True, text=True, timeout=PROCESS_TIMEOUT_SECONDS, check=False,
         )
         if result.returncode != 0 or not output_path.exists():
             raise HTTPException(status_code=500, detail="Gagal merender MP4. Periksa codec dan kapasitas server.")
@@ -685,14 +687,14 @@ async def process_batch(
             else:
                 command.extend(["-map", "0:v:0", "-map", "0:a?"])
             command.extend([
-                "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+                "-c:v", "libx264", "-preset", FFMPEG_PRESET, "-crf", "23",
                 "-c:a", "aac", "-b:a", "128k",
             ])
             if subtitle_path and subtitle_mode == "track":
                 command.extend(["-c:s", "mov_text"])
             command.extend(["-movflags", "+faststart", str(clip_path)])
             result = subprocess.run(
-                command, capture_output=True, text=True, timeout=1800, check=False,
+                command, capture_output=True, text=True, timeout=PROCESS_TIMEOUT_SECONDS, check=False,
             )
             if result.returncode != 0 or not clip_path.exists():
                 if subtitle_mode == "burn" and ("No such filter: 'ass'" in result.stderr or "libass" in result.stderr.lower()):
