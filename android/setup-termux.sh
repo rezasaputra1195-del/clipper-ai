@@ -25,7 +25,7 @@ else
 fi
 
 echo "Memasang paket backend ringan untuk Android..."
-python -m pip install --no-cache-dir -r "$PROJECT_DIR/backend/requirements-termux.txt"
+python -m pip install --no-cache-dir --extra-index-url https://termux-user-repository.github.io/pypi/ -r "$PROJECT_DIR/backend/requirements-termux.txt"
 
 echo
 echo "Pemasangan selesai."
