@@ -52,9 +52,21 @@ Waktu terbalik
 00:00:03,000 --> 00:00:04,000
 
 3
+00:99:03,000 --> 00:99:04,000
+Menit tidak valid
+
+4
+00:00:60,000 --> 00:00:61,000
+Detik tidak valid
+
+5
 baris tanpa waktu
 """
         self.assertEqual(parse_srt_cues(source), [])
+
+    def test_valid_srt_cue_with_trailing_display_settings(self):
+        source = "1\\n00:00:01,000 --> 00:00:02,000 align:start position:10%\\nTeks valid\\n"
+        self.assertEqual(parse_srt_cues(source), [(1.0, 2.0, "Teks valid")])
 
     def test_time_formatters_round_to_milliseconds_and_centiseconds(self):
         self.assertEqual(format_srt_time(61.234), "00:01:01,234")
