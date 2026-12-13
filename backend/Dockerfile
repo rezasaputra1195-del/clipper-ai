@@ -12,10 +12,12 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app.py .
+COPY telegram_bot.py .
 COPY static ./static
 RUN mkdir -p /data
 
 ENV CLIPPER_WORK_DIR=/data
 EXPOSE 8000
 
-CMD ["sh", "-c", "uvicorn app:app --host 0.0.0.0 --port ${PORT}"]
+# The bot starts only when CLIPPER_TELEGRAM_BOT_TOKEN is configured as a secret.
+CMD ["sh", "-c", "python telegram_bot.py & exec uvicorn app:app --host 0.0.0.0 --port ${PORT}"]
