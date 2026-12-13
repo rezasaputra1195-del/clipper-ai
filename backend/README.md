@@ -101,27 +101,9 @@ Jangan masukkan kartu pembayaran, memulai uji coba berbayar, atau menambahkan ku
 - Pratinjau adalah gambaran visual; hasil akhir tetap bergantung pada resolusi video dan dukungan font/rendering FFmpeg.
 
 
-## Menjalankan Clipper AI langsung di Android (tanpa biaya server)
+## Catatan penggunaan di Android
 
-Mode Android menjalankan antarmuka dan FFmpeg pada HP yang sama. Tidak membutuhkan server cloud, kartu pembayaran, API key, atau layanan AI berbayar. Performa bergantung pada prosesor, RAM, baterai, dan ruang kosong HP; video panjang dapat memerlukan waktu lama.
+Antarmuka web dapat dipasang ke layar utama sebagai PWA melalui browser yang mendukung. Namun, PWA hanya menyediakan tampilan aplikasi; pemrosesan dan ekspor MP4 tetap memerlukan backend yang menjalankan FFmpeg.
 
-1. Pasang Termux dari F-Droid atau sumber resmi Termux. Jangan gunakan versi lama dari Play Store.
-2. Buka Termux dan jalankan:
+Panduan Termux sebelumnya tidak dijadikan langkah wajib karena pemasangan Termux tidak berhasil pada perangkat pengguna. Jangan mengulang instalasi Termux atau memasang aplikasi tambahan untuk melanjutkan proyek ini. Saat ini belum ada backend gratis yang sudah dikonfirmasi aktif, sehingga unggah, pemotongan, dan ekspor dari situs publik belum dapat digunakan sampai tersedia lingkungan pemrosesan yang sesuai.
 
-```bash
-pkg update -y && pkg install -y curl && curl -fsSL https://raw.githubusercontent.com/rezasaputra1195-del/clipper-ai/pengembangan-clipper-ai/android/setup-termux.sh | bash
-```
-
-3. Setelah instalasi selesai, jalankan:
-
-```bash
-bash ~/clipper-ai/android/start-termux.sh
-```
-
-4. Biarkan Termux terbuka. Di Chrome HP, buka **http://127.0.0.1:8000**.
-5. Status server akan diperiksa ke alamat lokal secara otomatis. Pilih video dari HP dan gunakan fitur ekspor.
-6. Gunakan tombol **Pasang di HP** untuk menambahkan antarmuka lokal ke layar utama.
-
-Server hanya mendengarkan pada 127.0.0.1 (HP itu sendiri), bukan pada jaringan publik. File sementara disimpan di folder privat Termux. Hasil MP4/ZIP diunduh melalui browser.
-
-**Perhatian:** jangan tutup Termux saat pemrosesan berlangsung. Android dapat menghentikan proses latar belakang; bila perlu, atur baterai Termux ke penggunaan tanpa pembatasan. Sisakan ruang penyimpanan yang cukup. Coba dahulu video 15 menit sebelum video 1–2 jam. Tautan YouTube/TikTok/Instagram/Facebook belum dapat diimpor langsung; unggah file video yang sudah tersimpan dan memang boleh kamu olah.
