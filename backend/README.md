@@ -21,6 +21,17 @@ Backend FastAPI untuk pemotongan video MP4 menggunakan FFmpeg. Fitur ini memerlu
 
 Pembagian waktu otomatis saat ini hanya membuat rentang berurutan dari awal video berdasarkan jumlah dan durasi yang dipilih. Fitur ini **bukan** deteksi momen menarik dengan AI.
 
+## Pengujian otomatis
+
+Dari folder `backend`, pasang dependensi utama lalu jalankan:
+
+```bash
+pip install -r requirements.txt
+python -m unittest discover -s tests -v
+```
+
+Pengujian saat ini memeriksa ekspresi crop untuk posisi atas/tengah/bawah, penolakan posisi yang tidak valid, dan dimensi empat format keluaran. Ini pengujian logika, bukan pengujian render video penuh dengan FFmpeg.
+
 ## Menjalankan di server sendiri
 
 1. Pasang Python 3.11+ dan FFmpeg/FFprobe.
