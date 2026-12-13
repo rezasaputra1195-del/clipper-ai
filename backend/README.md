@@ -31,7 +31,7 @@ pip install -r requirements.txt
 python -m unittest discover -s tests -v
 ```
 
-Terdapat 18 kasus uji logika: 3 untuk filter crop dan rasio keluaran, 9 untuk parsing SRT, validasi timestamp, pemformatan waktu, penilaian konteks dialog, pembuatan hook/caption/hashtag, ekspor subtitle ASS, dan pembatasan saran klip, serta 6 untuk validasi daftar klip batch (tipe angka, nilai non-finite, jumlah klip, rentang durasi, dan batas total keluaran). Kasus uji ini belum mencakup pengujian render video penuh atau pengujian endpoint pada server produksi.
+Terdapat 20 kasus uji logika: 3 untuk filter crop dan rasio keluaran, 9 untuk parsing SRT, validasi timestamp, pemformatan waktu, penilaian konteks dialog, pembuatan hook/caption/hashtag, ekspor subtitle ASS, dan pembatasan saran klip, serta 6 untuk validasi daftar klip batch (tipe angka, nilai non-finite, jumlah klip, rentang durasi, dan batas total keluaran). Kasus uji ini belum mencakup pengujian render video penuh atau pengujian endpoint pada server produksi.
 
 ## Pemasangan di HP Android
 
@@ -51,7 +51,7 @@ Kirim multipart form ke `/clips/process`:
 
 - `video`: file video.
 - `start_seconds`: waktu mulai dalam detik.
-- `duration_seconds`: durasi klip, lebih dari 0 hingga 600 detik.
+- `duration_seconds`: durasi klip minimal 900 detik (15 menit) dan maksimal 7.200 detik (2 jam).
 - `aspect_ratio`: `9:16`, `4:5`, `3:4`, atau `1:1`.
 - `crop_position`: `atas`, `tengah`, atau `bawah` (default tengah).
 
@@ -66,7 +66,7 @@ Kirim multipart form ke `/clips/batch`:
 - `crop_position`: `atas`, `tengah`, atau `bawah` (default tengah).
 - `aspect_ratio`: `9:16`, `4:5`, `3:4`, atau `1:1`.
 
-Batas batch saat ini: 1–20 klip, maksimal 600 detik per klip, dan total durasi hasil maksimal 1.800 detik (30 menit) per permintaan. Rentang waktu harus berada di dalam durasi video sumber. File subtitle opsional harus berformat SRT UTF-8 dan maksimal 10 MB. Mode trek dapat diaktifkan pada pemutar yang mendukung; mode burn menempelkan teks ke gambar dan memerlukan FFmpeg dengan libass. Mode burn tersedia pada ekspor batch ZIP.
+Batas batch saat ini: 1–20 klip, minimal 900 detik (15 menit) dan maksimal 7.200 detik (2 jam) per klip, serta total durasi hasil maksimal 7.200 detik (2 jam) per permintaan. Rentang waktu harus berada di dalam durasi video sumber. File subtitle opsional harus berformat SRT UTF-8 dan maksimal 10 MB. Mode trek dapat diaktifkan pada pemutar yang mendukung; mode burn menempelkan teks ke gambar dan memerlukan FFmpeg dengan libass. Mode burn tersedia pada ekspor batch ZIP.
 
 ## Transkripsi otomatis opsional
 
